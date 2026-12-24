@@ -107,12 +107,12 @@ function renderCustomerForm(app, customerId) {
   if (isEdit) {
     dbGet('customers', parseInt(customerId)).then((customer) => {
       if (!customer) {
-        app.innerHTML = `<div class="page"><div class="empty-state">الزبون غير موجود</div></div>`;
+        app.innerHTML = '<div class="page"><div class="empty-state">الزبون غير موجود</div></div>';
         return;
       }
       renderCustomerFormContent(app, customer);
     }).catch(() => {
-      app.innerHTML = `<div class="page"><div class="empty-state">حدث خطأ في التحميل</div></div>`;
+      app.innerHTML = '<div class="page"><div class="empty-state">حدث خطأ في التحميل</div></div>';
     });
   } else {
     renderCustomerFormContent(app, null);
@@ -124,11 +124,12 @@ function renderCustomerFormContent(app, customer) {
   const title = isEdit ? 'تعديل زبون' : 'زبون جديد';
   const nameVal = isEdit ? escapeHtml(customer.name) : '';
   const phoneVal = isEdit ? escapeHtml(customer.phone || '') : '';
+  const cancelHref = isEdit ? ('#/customer/' + customer.id) : '#/customers';
 
   app.innerHTML = `
     <div class="page">
       <div class="screen-header">
-        <a href="#/customers" class="btn-back">→ الزبائن</a>
+        <a href="${cancelHref}" class="btn-back">→ رجوع</a>
         <h2 class="screen-title">${title}</h2>
       </div>
 
@@ -147,7 +148,7 @@ function renderCustomerFormContent(app, customer) {
 
         <div class="form-actions">
           <button class="btn btn-primary" id="btn-save-customer" style="flex: 2;">حفظ</button>
-          <a href="#/customers" class="btn btn-secondary" style="flex: 1;">إلغاء</a>
+          <a href="${cancelHref}" class="btn btn-secondary" style="flex: 1;">إلغاء</a>
         </div>
       </div>
     </div>
@@ -176,7 +177,7 @@ function renderCustomerFormContent(app, customer) {
 
     if (isEdit) {
       const oldData = { name: customer.name, phone: customer.phone };
-      const updated = { ...customer, name: name, phone: phone };
+      const updated = Object.assign({}, customer, { name: name, phone: phone });
       dbPut('customers', updated)
         .then(() => logAudit('customer', customer.id, 'edit', oldData, { name: name, phone: phone }))
         .then(() => {
@@ -217,7 +218,7 @@ function renderCustomerFormContent(app, customer) {
 function renderCustomerDetail(app, customerId) {
   const id = parseInt(customerId);
   if (!id) {
-    app.innerHTML = `<div class="page"><div class="empty-state">معرّف غير صالح</div></div>`;
+    app.innerHTML = '<div class="page"><div class="empty-state">معرّف غير صالح</div></div>';
     return;
   }
 
@@ -228,7 +229,7 @@ function renderCustomerDetail(app, customerId) {
     dbGetAll('payments')
   ]).then(([customer, invoices, items, payments]) => {
     if (!customer) {
-      app.innerHTML = `<div class="page"><div class="empty-state">الزبون غير موجود</div></div>`;
+      app.innerHTML = '<div class="page"><div class="empty-state">الزبون غير موجود</div></div>';
       return;
     }
 
@@ -237,11 +238,88 @@ function renderCustomerDetail(app, customerId) {
     const balDisplay = bal >= 0 ? formatNumber(bal) : formatNumber(Math.abs(bal));
     const balLabel = bal < 0 ? 'دفعة زائدة' : 'ريال يمني';
 
+    const customerInvoices = invoices
+      .filter((inv) => Number(inv.customer_id) === id && inv.status !== 'voided');
+
+    const customerPayments = payments
+      .filter((p) => Number(p.customer_id) === id);
+
+    const transactions = [];
+
+    customerInvoices.forEach((inv) => {
+      const invItems = items.filter((it) => it.invoice_id === inv.id && !it.deleted);
+      const total = invItems.reduce((s, it) => s + (it.price || 0), 0);
+      transactions.push({
+        type: 'invoice',
+        id: inv.id,
+        created_at: inv.created_at,
+        business_date: inv.invoice_date,
+        total: total,
+        items: invItems
+      });
+    });
+
+    customerPayments.forEach((p) => {
+      transactions.push({
+        type: 'payment',
+        id: p.id,
+        created_at: p.created_at,
+        business_date: p.payment_date,
+        amount: p.amount,
+        note: p.note || ''
+      });
+    });
+
+    transactions.sort((a, b) => {
+      const da = a.business_date || '';
+      const db = b.business_date || '';
+      if (da !== db) return db.localeCompare(da);
+      return (b.created_at || '').localeCompare(a.created_at || '');
+    });
+
+    const transactionsHtml = transactions.length === 0
+      ? '<div class="empty-state" style="padding: 24px;"><div class="empty-desc">لا توجد حركات بعد</div></div>'
+      : transactions.map((t) => {
+          if (t.type === 'invoice') {
+            return `
+              <div class="transaction-card transaction-invoice">
+                <div class="transaction-header">
+                  <div class="transaction-type">فاتورة</div>
+                  <div class="transaction-amount">${formatNumber(t.total)} ريال</div>
+                </div>
+                <div class="transaction-date">${formatDateDisplay(t.business_date)}</div>
+                <div class="transaction-items">
+                  ${t.items.map((it) => `
+                    <div class="transaction-item">
+                      <span>${escapeHtml(it.item_name)} × ${it.quantity !== undefined ? it.quantity : 1}</span>
+                      <span>${formatNumber(it.price)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="transaction-actions">
+                  <a href="#/invoice/${t.id}/edit" class="btn btn-secondary btn-small">تعديل</a>
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="transaction-card transaction-payment">
+                <div class="transaction-header">
+                  <div class="transaction-type">تسديد</div>
+                  <div class="transaction-amount">${formatNumber(t.amount)} ريال</div>
+                </div>
+                <div class="transaction-date">${formatDateDisplay(t.business_date)}</div>
+                ${t.note ? '<div class="transaction-note">' + escapeHtml(t.note) + '</div>' : ''}
+              </div>
+            `;
+          }
+        }).join('');
+
     app.innerHTML = `
       <div class="page">
         <div class="screen-header">
           <a href="#/customers" class="btn-back">→ الزبائن</a>
-          <a href="#/customer/${id}/edit" class="btn btn-secondary btn-small">تعديل</a>
+          <a href="#/customer/${id}/edit" class="btn btn-secondary btn-small">تعديل البيانات</a>
         </div>
 
         <div class="detail-header-card">
@@ -280,19 +358,14 @@ function renderCustomerDetail(app, customerId) {
           </a>
         </div>
 
-        <div class="section-title">الحركات</div>
-        <div class="placeholder" style="padding: 20px; margin-top: 0;">
-          <div class="placeholder-desc">
-            عدد الفواتير: ${stats.invoicesCount}<br>
-            عدد التسديدات: ${stats.paymentsCount}<br>
-            <br>
-            التفاصيل الكاملة ستظهر في المرحلة القادمة
-          </div>
+        <div class="section-title">الحركات (${transactions.length})</div>
+        <div class="transactions-list">
+          ${transactionsHtml}
         </div>
       </div>
     `;
   }).catch((err) => {
     console.error('خطأ في تحميل بيانات الزبون', err);
-    app.innerHTML = `<div class="page"><div class="empty-state">حدث خطأ في التحميل</div></div>`;
+    app.innerHTML = '<div class="page"><div class="empty-state">حدث خطأ في التحميل</div></div>';
   });
 }
