@@ -13,41 +13,65 @@ function initApp() {
     });
 }
 
+function parseHash(hash) {
+  const cleaned = hash.replace(/^#/, '');
+  const parts = cleaned.split('?');
+  const path = parts[0] || '/';
+  const query = {};
+  if (parts[1]) {
+    parts[1].split('&').forEach((pair) => {
+      if (!pair) return;
+      const kv = pair.split('=');
+      const k = kv[0];
+      const v = kv[1] || '';
+      if (k) query[decodeURIComponent(k)] = decodeURIComponent(v);
+    });
+  }
+  return { path: path, query: query };
+}
+
 function router() {
   const hash = location.hash || '#/';
   const app = document.getElementById('app');
   if (!app) return;
 
-  updateActiveNav(hash);
+  const parsed = parseHash(hash);
+  const path = parsed.path;
+  const query = parsed.query;
 
-  if (hash === '#/' || hash === '') {
+  updateActiveNav(path);
+
+  if (path === '/' || path === '') {
     renderHome(app);
-  } else if (hash === '#/customers') {
+  } else if (path === '/customers') {
     renderCustomersScreen(app);
-  } else if (hash === '#/customer/new') {
+  } else if (path === '/customer/new') {
     renderCustomerForm(app, null);
-  } else if (/^#\/customer\/\d+$/.test(hash)) {
-    const id = hash.split('/')[2];
+  } else if (/^\/customer\/\d+$/.test(path)) {
+    const id = path.split('/')[2];
     renderCustomerDetail(app, id);
-  } else if (/^#\/customer\/\d+\/edit$/.test(hash)) {
-    const id = hash.split('/')[2];
+  } else if (/^\/customer\/\d+\/edit$/.test(path)) {
+    const id = path.split('/')[2];
     renderCustomerForm(app, id);
-  } else if (hash === '#/invoice/new' || hash.startsWith('#/invoice/new?')) {
-    renderPlaceholder(app, 'مشتريات جديدة', 'تسجيل فاتورة بأصناف متعددة');
-  } else if (hash === '#/payment/new' || hash.startsWith('#/payment/new?')) {
-    renderPlaceholder(app, 'تسديد', 'تسجيل دفعة من زبون');
-  } else if (hash === '#/reports') {
+  } else if (path === '/invoice/new') {
+    renderInvoiceForm(app, null, query.customer || null);
+  } else if (/^\/invoice\/\d+\/edit$/.test(path)) {
+    const id = path.split('/')[2];
+    renderInvoiceForm(app, id, null);
+  } else if (path === '/payment/new') {
+    renderPaymentForm(app, query.customer || null);
+  } else if (path === '/reports') {
     renderPlaceholder(app, 'التقارير', 'تقرير اليوم وكشوف الحساب PDF');
   } else {
     renderHome(app);
   }
 }
 
-function updateActiveNav(hash) {
-  const cleanHash = hash.split('?')[0];
+function updateActiveNav(path) {
   document.querySelectorAll('.nav-item').forEach((el) => {
     const route = el.getAttribute('data-route');
-    el.classList.toggle('active', route === cleanHash);
+    const cleanRoute = route ? route.replace(/^#/, '') : '';
+    el.classList.toggle('active', cleanRoute === path);
   });
 }
 
