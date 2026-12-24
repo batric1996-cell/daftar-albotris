@@ -1,0 +1,13 @@
+{
+  "name": "بقالة البوتريس",
+  "short_name": "البوتريس",
+  "description": "دفتر ديون زبائن البقالة",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#0002f3",
+  "background_color": "#f5f5ff"
+}
