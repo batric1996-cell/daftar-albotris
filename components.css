@@ -92,6 +92,8 @@
 .btn-primary:active { background: var(--primary-dark); }
 .btn-secondary { background: var(--white); color: var(--primary); border: 1px solid var(--border); }
 .btn-secondary:active { background: var(--primary-light); }
+.btn-danger { background: var(--error); color: var(--white); border: none; }
+.btn-danger:active { background: #b91c1c; }
 .btn-small { padding: 6px 12px; font-size: 12px; }
 .btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -235,3 +237,166 @@
 .detail-balance-label { font-size: 14px; opacity: 0.9; margin-bottom: 6px; }
 .detail-balance-value { font-size: 36px; font-weight: 800; line-height: 1.1; }
 .detail-balance-unit { font-size: 13px; opacity: 0.9; margin-top: 4px; }
+
+/* ==== نموذج الفاتورة ==== */
+.invoice-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.invoice-item-row {
+  background: var(--primary-lighter);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.invoice-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.invoice-item-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+.btn-delete-item {
+  background: #fef2f2;
+  color: var(--error);
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+}
+.btn-delete-item:active { background: var(--error); color: var(--white); }
+
+.invoice-item-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1.2fr;
+  gap: 6px;
+}
+.invoice-item-number-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.invoice-item-number-field label,
+.invoice-item-total label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 800;
+}
+.invoice-item-total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  justify-content: flex-start;
+}
+.invoice-item-total-value {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 8px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--primary);
+  font-size: 14px;
+}
+.invoice-item-number-field input {
+  padding: 10px 6px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.invoice-total-box {
+  background: var(--primary);
+  color: var(--white);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.invoice-total-label { font-size: 13px; opacity: 0.9; margin-bottom: 4px; }
+.invoice-total-value { font-size: 32px; font-weight: 800; line-height: 1.1; }
+.invoice-total-unit { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+
+/* ==== نموذج التسديد ==== */
+.payment-balance-info {
+  background: var(--primary-light);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+.payment-balance-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+.payment-balance-value { font-size: 20px; font-weight: 800; color: var(--primary); }
+.payment-balance-unit { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+
+/* ==== قائمة الحركات ==== */
+.transactions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.transaction-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.transaction-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.transaction-type {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.transaction-payment .transaction-type { color: var(--success); }
+.transaction-amount {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.transaction-payment .transaction-amount { color: var(--success); }
+.transaction-date {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.transaction-items {
+  background: var(--primary-lighter);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.transaction-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text);
+  padding: 3px 0;
+}
+.transaction-item span:first-child::before {
+  content: '• ';
+  color: var(--primary);
+}
+.transaction-note {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.transaction-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 6px;
+}
