@@ -7,7 +7,7 @@ const ASSETS = [
   './layout.css',
   './components.css',
   './app.js',
-  './Al-Mohanad-Extra-Bold.ttf'
+  './AL-Mohanad-Extra-Bold.ttf'
 ];
 
 self.addEventListener('install', event => {
