@@ -2,15 +2,8 @@ let dbReady = false;
 
 function initApp() {
   openDB()
-    .then(() => {
-      dbReady = true;
-      router();
-    })
-    .catch((err) => {
-      console.error('فشل فتح قاعدة البيانات', err);
-      dbReady = false;
-      router();
-    });
+    .then(() => { dbReady = true; router(); })
+    .catch((err) => { console.error('فشل فتح قاعدة البيانات', err); dbReady = false; router(); });
 }
 
 function parseHash(hash) {
@@ -34,37 +27,23 @@ function router() {
   const hash = location.hash || '#/';
   const app = document.getElementById('app');
   if (!app) return;
-
   const parsed = parseHash(hash);
   const path = parsed.path;
   const query = parsed.query;
-
   updateActiveNav(path);
 
-  if (path === '/' || path === '') {
-    renderHome(app);
-  } else if (path === '/customers') {
-    renderCustomersScreen(app);
-  } else if (path === '/customer/new') {
-    renderCustomerForm(app, null);
-  } else if (/^\/customer\/\d+$/.test(path)) {
-    const id = path.split('/')[2];
-    renderCustomerDetail(app, id);
-  } else if (/^\/customer\/\d+\/edit$/.test(path)) {
-    const id = path.split('/')[2];
-    renderCustomerForm(app, id);
-  } else if (path === '/invoice/new') {
-    renderInvoiceForm(app, null, query.customer || null);
-  } else if (/^\/invoice\/\d+\/edit$/.test(path)) {
-    const id = path.split('/')[2];
-    renderInvoiceForm(app, id, null);
-  } else if (path === '/payment/new') {
-    renderPaymentForm(app, query.customer || null);
-  } else if (path === '/reports') {
-    renderPlaceholder(app, 'التقارير', 'تقرير اليوم وكشوف الحساب PDF');
-  } else {
-    renderHome(app);
-  }
+  if (path === '/' || path === '') renderHome(app);
+  else if (path === '/customers') renderCustomersScreen(app);
+  else if (path === '/customer/new') renderCustomerForm(app, null);
+  else if (/^\/customer\/\d+$/.test(path)) renderCustomerDetail(app, path.split('/')[2]);
+  else if (/^\/customer\/\d+\/edit$/.test(path)) renderCustomerForm(app, path.split('/')[2]);
+  else if (path === '/invoice/new') renderInvoiceForm(app, null, query.customer || null);
+  else if (/^\/invoice\/\d+\/edit$/.test(path)) renderInvoiceForm(app, path.split('/')[2], null);
+  else if (path === '/payment/new') renderPaymentForm(app, query.customer || null);
+  else if (path === '/reports') renderReportsScreen(app);
+  else if (path === '/reports/daily') renderDailyReportScreen(app);
+  else if (path === '/settings') renderSettingsScreen(app);
+  else renderHome(app);
 }
 
 function updateActiveNav(path) {
@@ -83,81 +62,38 @@ function renderHome(app) {
         <div class="top-card-value" id="home-total-balance">0</div>
         <div class="top-card-unit">ريال يمني</div>
       </div>
-
       <div class="stat-row">
-        <div class="stat-box">
-          <div class="stat-label">عدد الزبائن</div>
-          <div class="stat-value" id="home-customers-count">0</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">عدد الفواتير</div>
-          <div class="stat-value" id="home-invoices-count">0</div>
-        </div>
+        <div class="stat-box"><div class="stat-label">عدد الزبائن</div><div class="stat-value" id="home-customers-count">0</div></div>
+        <div class="stat-box"><div class="stat-label">عدد الفواتير</div><div class="stat-value" id="home-invoices-count">0</div></div>
       </div>
-
       <div class="section-title">إجراءات سريعة</div>
-
       <div class="actions-grid">
-        <a href="#/invoice/new" class="action-btn primary">
-          <div class="action-title">مشتريات جديدة</div>
-          <div class="action-desc">تسجيل فاتورة</div>
-        </a>
-        <a href="#/payment/new" class="action-btn">
-          <div class="action-title">تسديد</div>
-          <div class="action-desc">دفعة من زبون</div>
-        </a>
-        <a href="#/customers" class="action-btn">
-          <div class="action-title">الزبائن</div>
-          <div class="action-desc">قائمة وبحث</div>
-        </a>
-        <a href="#/reports" class="action-btn">
-          <div class="action-title">التقارير</div>
-          <div class="action-desc">PDF إلى واتساب</div>
-        </a>
+        <a href="#/invoice/new" class="action-btn primary"><div class="action-title">مشتريات جديدة</div><div class="action-desc">تسجيل فاتورة</div></a>
+        <a href="#/payment/new" class="action-btn"><div class="action-title">تسديد</div><div class="action-desc">دفعة من زبون</div></a>
+        <a href="#/customers" class="action-btn"><div class="action-title">الزبائن</div><div class="action-desc">قائمة وبحث</div></a>
+        <a href="#/reports" class="action-btn"><div class="action-title">التقارير</div><div class="action-desc">PDF إلى واتساب</div></a>
+        <a href="#/settings" class="action-btn"><div class="action-title">الإعدادات</div><div class="action-desc">رقم واتساب</div></a>
       </div>
-    </div>
-  `;
-
+    </div>`;
   if (dbReady) loadHomeStats();
 }
 
 function loadHomeStats() {
-  Promise.all([
-    dbGetAll('customers'),
-    dbGetAll('invoices'),
-    dbGetAll('invoice_items'),
-    dbGetAll('payments')
-  ]).then(([customers, invoices, items, payments]) => {
-    const stats = calcGlobalStats(customers, invoices, items, payments);
-    const balEl = document.getElementById('home-total-balance');
-    const custEl = document.getElementById('home-customers-count');
-    const invEl = document.getElementById('home-invoices-count');
-    if (balEl) balEl.textContent = formatNumber(stats.totalBalance);
-    if (custEl) custEl.textContent = formatNumber(stats.customersCount);
-    if (invEl) invEl.textContent = formatNumber(stats.invoicesCount);
-  }).catch((err) => {
-    console.error('خطأ في تحميل الإحصائيات', err);
-  });
-}
-
-function renderPlaceholder(app, title, desc) {
-  app.innerHTML = `
-    <div class="page">
-      <div class="placeholder">
-        <div class="placeholder-icon">📋</div>
-        <div class="placeholder-title">${title}</div>
-        <div class="placeholder-desc">${desc}<br>قيد الإنشاء — المرحلة القادمة</div>
-        <a href="#/" class="back-btn">العودة للرئيسية</a>
-      </div>
-    </div>
-  `;
+  Promise.all([dbGetAll('customers'), dbGetAll('invoices'), dbGetAll('invoice_items'), dbGetAll('payments')])
+    .then(([customers, invoices, items, payments]) => {
+      const stats = calcGlobalStats(customers, invoices, items, payments);
+      const balEl = document.getElementById('home-total-balance');
+      const custEl = document.getElementById('home-customers-count');
+      const invEl = document.getElementById('home-invoices-count');
+      if (balEl) balEl.textContent = formatNumber(stats.totalBalance);
+      if (custEl) custEl.textContent = formatNumber(stats.customersCount);
+      if (invEl) invEl.textContent = formatNumber(stats.invoicesCount);
+    }).catch((err) => console.error('خطأ إحصائيات', err));
 }
 
 window.addEventListener('hashchange', router);
 window.addEventListener('load', initApp);
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('service-worker.js')
-    .then(() => console.log('✓ Service Worker مسجل'))
-    .catch((err) => console.log('✗ فشل تسجيل Service Worker', err));
+  navigator.serviceWorker.register('service-worker.js').catch(() => {});
 }
