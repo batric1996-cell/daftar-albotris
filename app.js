@@ -23,10 +23,18 @@ function router() {
   if (hash === '#/' || hash === '') {
     renderHome(app);
   } else if (hash === '#/customers') {
-    renderPlaceholder(app, 'الزبائن', 'قائمة الزبائن والبحث والإضافة');
-  } else if (hash === '#/invoice/new') {
+    renderCustomersScreen(app);
+  } else if (hash === '#/customer/new') {
+    renderCustomerForm(app, null);
+  } else if (/^#\/customer\/\d+$/.test(hash)) {
+    const id = hash.split('/')[2];
+    renderCustomerDetail(app, id);
+  } else if (/^#\/customer\/\d+\/edit$/.test(hash)) {
+    const id = hash.split('/')[2];
+    renderCustomerForm(app, id);
+  } else if (hash === '#/invoice/new' || hash.startsWith('#/invoice/new?')) {
     renderPlaceholder(app, 'مشتريات جديدة', 'تسجيل فاتورة بأصناف متعددة');
-  } else if (hash === '#/payment/new') {
+  } else if (hash === '#/payment/new' || hash.startsWith('#/payment/new?')) {
     renderPlaceholder(app, 'تسديد', 'تسجيل دفعة من زبون');
   } else if (hash === '#/reports') {
     renderPlaceholder(app, 'التقارير', 'تقرير اليوم وكشوف الحساب PDF');
@@ -36,9 +44,10 @@ function router() {
 }
 
 function updateActiveNav(hash) {
+  const cleanHash = hash.split('?')[0];
   document.querySelectorAll('.nav-item').forEach((el) => {
     const route = el.getAttribute('data-route');
-    el.classList.toggle('active', route === hash);
+    el.classList.toggle('active', route === cleanHash);
   });
 }
 
@@ -82,30 +91,10 @@ function renderHome(app) {
           <div class="action-desc">PDF إلى واتساب</div>
         </a>
       </div>
-
-      <div class="section-title">فحص قاعدة البيانات</div>
-      <div class="placeholder" style="padding: 20px; margin-top: 0;">
-        <div class="placeholder-desc" id="db-test-info">اضغط الزر لاختبار الحفظ الدائم</div>
-        <button id="db-test-btn" class="back-btn" style="border: none;">اختبار الحفظ</button>
-      </div>
     </div>
   `;
 
-  if (dbReady) {
-    loadHomeStats();
-    loadDbTestCounter();
-    const btn = document.getElementById('db-test-btn');
-    if (btn) {
-      btn.addEventListener('click', () => {
-        getSetting('test_counter', 0).then((val) => {
-          const next = (Number(val) || 0) + 1;
-          return setSetting('test_counter', next).then(() => {
-            loadDbTestCounter();
-          });
-        });
-      });
-    }
-  }
+  if (dbReady) loadHomeStats();
 }
 
 function loadHomeStats() {
@@ -124,15 +113,6 @@ function loadHomeStats() {
     if (invEl) invEl.textContent = formatNumber(stats.invoicesCount);
   }).catch((err) => {
     console.error('خطأ في تحميل الإحصائيات', err);
-  });
-}
-
-function loadDbTestCounter() {
-  getSetting('test_counter', 0).then((val) => {
-    const info = document.getElementById('db-test-info');
-    if (info) {
-      info.textContent = 'عدد مرات الاختبار المحفوظة: ' + formatNumber(val);
-    }
   });
 }
 
