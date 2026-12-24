@@ -5,7 +5,16 @@ function formatNumber(n) {
   return num.toLocaleString('en-US');
 }
 
-// إجمالي فاتورة من أصنافها (يتجاهل المحذوف)
+function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function calcInvoiceTotal(items) {
   return (items || []).reduce((sum, item) => {
     if (item && item.deleted) return sum;
@@ -13,10 +22,10 @@ function calcInvoiceTotal(items) {
   }, 0);
 }
 
-// ملخص زبون واحد من الحركات
 function calcCustomerStats(customerId, invoices, items, payments) {
+  const cid = Number(customerId);
   const activeInvoices = (invoices || []).filter(
-    (inv) => inv.customer_id === customerId && inv.status !== 'voided'
+    (inv) => Number(inv.customer_id) === cid && inv.status !== 'voided'
   );
   const activeInvoiceIds = new Set(activeInvoices.map((inv) => inv.id));
 
@@ -30,7 +39,7 @@ function calcCustomerStats(customerId, invoices, items, payments) {
   );
 
   const customerPayments = (payments || []).filter(
-    (p) => p.customer_id === customerId
+    (p) => Number(p.customer_id) === cid
   );
 
   const totalPaid = customerPayments.reduce(
@@ -49,7 +58,6 @@ function calcCustomerStats(customerId, invoices, items, payments) {
   };
 }
 
-// إجماليات عامة للتطبيق كله
 function calcGlobalStats(customers, invoices, items, payments) {
   const activeInvoices = (invoices || []).filter((inv) => inv.status !== 'voided');
   const activeInvoiceIds = new Set(activeInvoices.map((inv) => inv.id));
@@ -77,7 +85,6 @@ function calcGlobalStats(customers, invoices, items, payments) {
   };
 }
 
-// التحقق من المدخلات
 function isValidCustomerName(name) {
   return typeof name === 'string' && name.trim().length > 0;
 }
@@ -92,7 +99,6 @@ function canPayAmount(amount, currentBalance) {
   return Math.round(Number(amount)) <= Math.round(Number(currentBalance) || 0);
 }
 
-// التاريخ واليوم بالعربية
 function getTodayISO() {
   const d = new Date();
   const y = d.getFullYear();
