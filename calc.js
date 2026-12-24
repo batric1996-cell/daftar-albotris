@@ -112,3 +112,16 @@ function getDayNameAr(dateObj) {
   const d = dateObj || new Date();
   return days[d.getDay()];
 }
+
+function formatDateDisplay(isoDate) {
+  if (!isoDate) return '';
+  const parts = String(isoDate).split('-');
+  if (parts.length !== 3) return String(isoDate);
+  const y = parseInt(parts[0]);
+  const m = parseInt(parts[1]);
+  const d = parseInt(parts[2]);
+  const dateObj = new Date(y, m - 1, d);
+  const dayName = getDayNameAr(dateObj);
+  const months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  return dayName + ' ' + d + ' ' + months[m - 1] + ' ' + y;
+}
