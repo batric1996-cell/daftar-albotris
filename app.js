@@ -1,6 +1,22 @@
+let dbReady = false;
+
+function initApp() {
+  openDB()
+    .then(() => {
+      dbReady = true;
+      router();
+    })
+    .catch((err) => {
+      console.error('فشل فتح قاعدة البيانات', err);
+      dbReady = false;
+      router();
+    });
+}
+
 function router() {
   const hash = location.hash || '#/';
   const app = document.getElementById('app');
+  if (!app) return;
 
   updateActiveNav(hash);
 
@@ -20,7 +36,7 @@ function router() {
 }
 
 function updateActiveNav(hash) {
-  document.querySelectorAll('.nav-item').forEach(el => {
+  document.querySelectorAll('.nav-item').forEach((el) => {
     const route = el.getAttribute('data-route');
     el.classList.toggle('active', route === hash);
   });
@@ -31,18 +47,18 @@ function renderHome(app) {
     <div class="page">
       <div class="top-card">
         <div class="top-card-label">إجمالي الديون</div>
-        <div class="top-card-value">0</div>
+        <div class="top-card-value" id="home-total-balance">0</div>
         <div class="top-card-unit">ريال يمني</div>
       </div>
 
       <div class="stat-row">
         <div class="stat-box">
           <div class="stat-label">عدد الزبائن</div>
-          <div class="stat-value">0</div>
+          <div class="stat-value" id="home-customers-count">0</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">عدد الفواتير</div>
-          <div class="stat-value">0</div>
+          <div class="stat-value" id="home-invoices-count">0</div>
         </div>
       </div>
 
@@ -66,8 +82,58 @@ function renderHome(app) {
           <div class="action-desc">PDF إلى واتساب</div>
         </a>
       </div>
+
+      <div class="section-title">فحص قاعدة البيانات</div>
+      <div class="placeholder" style="padding: 20px; margin-top: 0;">
+        <div class="placeholder-desc" id="db-test-info">اضغط الزر لاختبار الحفظ الدائم</div>
+        <button id="db-test-btn" class="back-btn" style="border: none;">اختبار الحفظ</button>
+      </div>
     </div>
   `;
+
+  if (dbReady) {
+    loadHomeStats();
+    loadDbTestCounter();
+    const btn = document.getElementById('db-test-btn');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        getSetting('test_counter', 0).then((val) => {
+          const next = (Number(val) || 0) + 1;
+          return setSetting('test_counter', next).then(() => {
+            loadDbTestCounter();
+          });
+        });
+      });
+    }
+  }
+}
+
+function loadHomeStats() {
+  Promise.all([
+    dbGetAll('customers'),
+    dbGetAll('invoices'),
+    dbGetAll('invoice_items'),
+    dbGetAll('payments')
+  ]).then(([customers, invoices, items, payments]) => {
+    const stats = calcGlobalStats(customers, invoices, items, payments);
+    const balEl = document.getElementById('home-total-balance');
+    const custEl = document.getElementById('home-customers-count');
+    const invEl = document.getElementById('home-invoices-count');
+    if (balEl) balEl.textContent = formatNumber(stats.totalBalance);
+    if (custEl) custEl.textContent = formatNumber(stats.customersCount);
+    if (invEl) invEl.textContent = formatNumber(stats.invoicesCount);
+  }).catch((err) => {
+    console.error('خطأ في تحميل الإحصائيات', err);
+  });
+}
+
+function loadDbTestCounter() {
+  getSetting('test_counter', 0).then((val) => {
+    const info = document.getElementById('db-test-info');
+    if (info) {
+      info.textContent = 'عدد مرات الاختبار المحفوظة: ' + formatNumber(val);
+    }
+  });
 }
 
 function renderPlaceholder(app, title, desc) {
@@ -84,10 +150,10 @@ function renderPlaceholder(app, title, desc) {
 }
 
 window.addEventListener('hashchange', router);
-window.addEventListener('load', router);
+window.addEventListener('load', initApp);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('service-worker.js')
     .then(() => console.log('✓ Service Worker مسجل'))
-    .catch(err => console.log('✗ فشل تسجيل Service Worker', err));
+    .catch((err) => console.log('✗ فشل تسجيل Service Worker', err));
 }
