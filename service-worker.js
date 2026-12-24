@@ -1,4 +1,4 @@
-const CACHE = 'daftar-v9';
+const CACHE = 'daftar-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -22,8 +22,15 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
+    caches.open(CACHE).then(cache =>
+      Promise.all(
+        ASSETS.map(url =>
+          fetch(url, { cache: 'reload' })
+            .then(res => { if (res && res.ok) return cache.put(url, res); })
+            .catch(() => {})
+        )
+      )
+    ).then(() => self.skipWaiting())
   );
 });
 
