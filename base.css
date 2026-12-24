@@ -1,0 +1,60 @@
+@font-face {
+  font-family: 'AlMohanad';
+  src: url('Al-Mohanad-Extra-Bold.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --primary: #0002f3;
+  --primary-light: #e6e6ff;
+  --primary-lighter: #f5f5ff;
+  --primary-dark: #0001b8;
+  --white: #ffffff;
+  --text: #0a0a3d;
+  --text-secondary: #64748b;
+  --border: #c7c7f5;
+  --success: #16a34a;
+  --warning: #ea580c;
+  --error: #dc2626;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --shadow: 0 2px 8px rgba(0, 2, 243, 0.08);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'AlMohanad', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: var(--primary-lighter);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+  background: none;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: 15px;
+}
