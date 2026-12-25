@@ -1,4 +1,4 @@
-const CACHE = 'daftar-v13';
+const CACHE = 'daftar-v14';
 const ASSETS = [
   './',
   './index.html',
