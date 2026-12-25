@@ -41,7 +41,11 @@ function router() {
   else if (/^\/invoice\/\d+\/edit$/.test(path)) renderInvoiceForm(app, path.split('/')[2], null);
   else if (path === '/payment/new') renderPaymentForm(app, query.customer || null);
   else if (path === '/reports') renderReportsScreen(app);
-  else if (path === '/reports/daily') renderDailyReportScreen(app);
+  else if (path === '/reports/daily') {
+    if (query.date) renderDailyReportWithDate(app, query.date);
+    else renderDailyReportScreen(app);
+  }
+  else if (path === '/reports/monthly') renderMonthlyReportScreen(app, query.month || null);
   else if (path === '/settings') renderSettingsScreen(app);
   else renderHome(app);
 }
@@ -50,7 +54,10 @@ function updateActiveNav(path) {
   document.querySelectorAll('.nav-item').forEach((el) => {
     const route = el.getAttribute('data-route');
     const cleanRoute = route ? route.replace(/^#/, '') : '';
-    el.classList.toggle('active', cleanRoute === path);
+    let active = (cleanRoute === path);
+    if (cleanRoute === '/customers' && path.startsWith('/customer/')) active = true;
+    if (cleanRoute === '/reports' && path.startsWith('/reports')) active = true;
+    el.classList.toggle('active', active);
   });
 }
 
@@ -95,5 +102,7 @@ window.addEventListener('hashchange', router);
 window.addEventListener('load', initApp);
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' })
+    .then((reg) => { reg.update(); })
+    .catch(() => {});
 }
