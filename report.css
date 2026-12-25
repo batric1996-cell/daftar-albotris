@@ -678,3 +678,54 @@
   }
   @page { margin: 8mm; }
 }
+/* ===== أزرار أعلى الصفحة ===== */
+.report-top-bar {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 44px;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.rab-back {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #0002f3;
+  font-size: 18px;
+  font-weight: 800;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #e6e6ff;
+  text-decoration: none;
+  line-height: 1;
+}
+.rab-back:active { background: #0002f3; color: #fff; }
+.rab-btns {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.rab-btn {
+  padding: 8px 14px;
+  border: 1px solid #0002f3;
+  background: #fff;
+  color: #0002f3;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.rab-btn:active { transform: scale(0.96); }
+.rab-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.rab-btn.rab-primary {
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  color: #fff;
+  border-color: #16a34a;
+}
