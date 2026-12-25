@@ -1,7 +1,36 @@
+// ============================================
+// التقارير — بقالة البوتريس
+// ============================================
+
+function formatTime12(dateOrISO) {
+  let d;
+  if (dateOrISO instanceof Date) d = dateOrISO;
+  else if (typeof dateOrISO === 'string') d = new Date(dateOrISO);
+  else d = new Date();
+  let h = d.getHours();
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const period = h < 12 ? 'ص' : 'م';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return String(h).padStart(2, '0') + ':' + m + ' ' + period;
+}
+
 function formatTimeFromISO(iso) {
   if (!iso) return '';
-  const d = new Date(iso);
-  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return formatTime12(new Date(iso));
+}
+
+function printWithFilename(filename) {
+  const oldTitle = document.title;
+  document.title = filename;
+  window.print();
+  setTimeout(() => { document.title = oldTitle; }, 60000);
+  try {
+    window.addEventListener('afterprint', function handler() {
+      document.title = oldTitle;
+      window.removeEventListener('afterprint', handler);
+    }, { once: true });
+  } catch (e) {}
 }
 
 function renderReportsScreen(app) {
@@ -116,7 +145,7 @@ function renderDailyReportScreen(app) {
     }).join('');
 
     const now = new Date();
-    const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const time12 = formatTime12(now);
 
     const sentBadge = alreadySent
       ? `<div class="sent-badge">✓ تم إرسال تقرير اليوم</div>`
@@ -147,7 +176,7 @@ function renderDailyReportScreen(app) {
           </div>
           <div class="r-meta">
             <div class="r-meta-item"><span>رقم التقرير:</span> <b>${today}</b></div>
-            <div class="r-meta-item"><span>وقت الإصدار:</span> <b>${timeStr}</b></div>
+            <div class="r-meta-item"><span>وقت الإصدار:</span> <b>${time12}</b></div>
             <div class="r-meta-item"><span>الزبائن النشطين:</span> <b>${activeCustomers.length}</b></div>
           </div>
           <div class="r-stats">
@@ -174,7 +203,7 @@ function renderDailyReportScreen(app) {
               <div class="r-sig-line"></div>
               <div class="r-sig-label">توقيع المسؤول</div>
             </div>
-            <div class="r-brand-footer">بقالة البوتريس — ${dateDisplay}</div>
+            <div class="r-brand-footer">بقالة البوتريس — ${dateDisplay} — ${time12}</div>
           </div>
         </div>
 
@@ -204,8 +233,13 @@ function renderDailyReportScreen(app) {
       </div>
     `;
 
+    function buildFilename() {
+      const cleanTime = time12.replace(':', '-');
+      return 'بقالة البوتريس - تقرير يومي - ' + dateDisplay + ' - ' + cleanTime;
+    }
+
     document.getElementById('btn-print-only').addEventListener('click', () => {
-      window.print();
+      printWithFilename(buildFilename());
     });
 
     document.getElementById('btn-start-send').addEventListener('click', () => {
@@ -242,7 +276,6 @@ function renderDailyReportScreen(app) {
       return getSetting('whatsapp_number', '');
     }
 
-    // ===== الخطوة ١: حفظ PDF =====
     function showStep1() {
       setStepIndicator(1);
       getCurrentNumber().then((num) => {
@@ -303,7 +336,7 @@ function renderDailyReportScreen(app) {
         });
 
         document.getElementById('wiz-btn-save-pdf').addEventListener('click', () => {
-          window.print();
+          printWithFilename(buildFilename());
           setTimeout(() => {
             document.getElementById('wiz-btn-save-pdf').style.display = 'none';
             document.getElementById('wiz-btn-next-step').style.display = 'flex';
@@ -316,7 +349,6 @@ function renderDailyReportScreen(app) {
       });
     }
 
-    // ===== الخطوة ٢: فتح واتساب =====
     function showStep2() {
       setStepIndicator(2);
       getCurrentNumber().then((num) => {
@@ -360,7 +392,6 @@ function renderDailyReportScreen(app) {
       });
     }
 
-    // ===== الخطوة ٣: إرفاق الملف والإرسال =====
     function showStep3() {
       setStepIndicator(3);
       const body = document.getElementById('wiz-body');
@@ -406,7 +437,7 @@ function renderDailyReportScreen(app) {
         const record = {
           report_date: today,
           day_name_ar: getDayNameAr(todayDate),
-          sent_at: timeStr + ':' + String(now.getSeconds()).padStart(2, '0'),
+          sent_at: time12,
           sent_at_full: now.toISOString(),
           report_month: today.substring(0, 7),
           edited: false,
