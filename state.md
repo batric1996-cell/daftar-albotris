@@ -2,61 +2,61 @@
 آخر تحديث: 2026-12-26
 
 نظرة عامة
-الاسم: بقالة البوتريس
-النشاط: دفتر ديون زبائن بقالة (اليمن) — بيع بالدين + تسديدات
-العملة: ريال يمني (أعداد صحيحة فقط)
-اللغة: العربية فقط — RTL
-التقنية: PWA (HTML/CSS/JS) + IndexedDB + Service Worker
-الاستضافة: GitHub Pages
-يعمل دون إنترنت: نعم
-الثيم: #0002f3 (أزرق ملكي) + أبيض + #f5f5ff / #e6e6ff
-الخط: Al-Mohanad Extra Bold — ملف: AL-Mohanad-Extra-Bold.ttf
-التطوير: من الهاتف فقط
+- الاسم: بقالة البوتريس
+- النشاط: دفتر ديون زبائن بقالة (اليمن) — بيع بالدين + تسديدات
+- العملة: ريال يمني (أعداد صحيحة فقط)
+- اللغة: العربية فقط — RTL
+- التقنية: PWA (HTML/CSS/JS) + IndexedDB + Service Worker
+- الاستضافة: GitHub Pages
+- يعمل دون إنترنت: نعم
+- الثيم: #0002f3 (أزرق ملكي) + أبيض + #f5f5ff / #e6e6ff
+- الخط: Al-Mohanad Extra Bold — ملف: AL-Mohanad-Extra-Bold.ttf
+- التطوير: من الهاتف فقط
 
 الروابط
-المستودع: https://github.com/batric1996-cell/daftar-albotris
-التطبيق: https://batric1996-cell.github.io/daftar-albotris/
-Actions: https://github.com/batric1996-cell/daftar-albotris/actions
-ملاحظة: github.io محجوب بدون VPN. بعد التثبيت يعمل دون إنترنت.
+- المستودع: https://github.com/batric1996-cell/daftar-albotris
+- التطبيق: https://batric1996-cell.github.io/daftar-albotris/
+- Actions: https://github.com/batric1996-cell/daftar-albotris/actions
+- ملاحظة: github.io محجوب بدون VPN. بعد التثبيت يعمل دون إنترنت.
 
 الملفات (19)
-index.html — الصفحة الوحيدة + CDN + تنسيق الشعار الإنجليزي
-manifest.json — بيانات PWA + الأيقونات (بمسارات ?v=19)
-service-worker.js — الكاش — الإصدار الحالي: daftar-v25
-base.css — الخط + المتغيرات + RTL
-layout.css — الترويسة + الشريط السفلي
-components.css — الأزرار + البطاقات
-report.css — تنسيقات التقارير (يومي + شهري + كشف حساب)
-db.js — IndexedDB + الجداول
-calc.js — دوال الحساب
-customers.js — الزبائن + ملف الزبون (مُحدَّث)
-invoices.js — الفواتير + التعديل + void (مُحدَّث)
-payments.js — التسديدات
-reports.js — التقارير (يومي + شهري) + Web Share + PDF (مُحدَّث)
-statements.js — كشف حساب الزبون (مُحدَّث)
-settings.js — رقم واتساب المالك
-app.js — الراوتر + الرئيسية + صفحة التقارير
-AL-Mohanad-Extra-Bold.ttf — الخط
-icon-192.png, icon-512.png — الأيقونات (مُحدَّثة)
+- index.html — الصفحة الوحيدة + CDN + تنسيق الشعار الإنجليزي
+- manifest.json — بيانات PWA + الأيقونات (بمسارات ?v=19)
+- service-worker.js — الكاش — الإصدار الحالي: daftar-v26
+- base.css — الخط + المتغيرات + RTL
+- layout.css — الترويسة + الشريط السفلي
+- components.css — الأزرار + البطاقات
+- report.css — تنسيقات التقارير (يومي + شهري + كشف حساب)
+- db.js — IndexedDB + الجداول
+- calc.js — دوال الحساب
+- customers.js — الزبائن + ملف الزبون (مُحدَّث)
+- invoices.js — الفواتير + التعديل + void (مُحدَّث)
+- payments.js — التسديدات
+- reports.js — التقارير (يومي + شهري) + Web Share + PDF (مُحدَّث)
+- statements.js — كشف حساب الزبون (مُحدَّث)
+- settings.js — رقم واتساب المالك
+- app.js — الراوتر + الرئيسية + صفحة التقارير
+- AL-Mohanad-Extra-Bold.ttf — الخط
+- icon-192.png, icon-512.png — الأيقونات (مُحدَّثة)
 
 قاعدة البيانات (daftar_albotris_db)
-customers: id, name, phone, created_at
-invoices: id, customer_id, invoice_date, created_at, updated_at, status (active/voided)
-invoice_items: id, invoice_id, item_name, quantity, unit_price, price, deleted
-payments: id, customer_id, amount, payment_date, note, created_at
-daily_reports: id, report_date, day_name_ar, sent_at, sent_at_full, report_month, edited, summary
-audit_logs: id, entity_type, entity_id, action, old_data, new_data, created_at (append-only)
-app_settings: key, value (whatsapp_number)
+- customers: id, name, phone, created_at
+- invoices: id, customer_id, invoice_date, created_at, updated_at, status (active/voided)
+- invoice_items: id, invoice_id, item_name, quantity, unit_price, price, deleted
+- payments: id, customer_id, amount, payment_date, note, created_at
+- daily_reports: id, report_date, day_name_ar, sent_at, sent_at_full, report_month, edited, summary
+- audit_logs: id, entity_type, entity_id, action, old_data, new_data, created_at (append-only)
+- app_settings: key, value (whatsapp_number)
 
 قواعد ذهبية
-الرصيد لا يُخزَّن — يُحسب: الرصيد = مجموع الفواتير − مجموع التسديدات
-الحذف soft delete (علم deleted)
-الفاتورة الملغاة status = 'voided'
-audit_logs لا يُعدَّل ولا يُحذف
-منع تعديل فاتورة إذا نتج رصيد سالب
-منع تسديد أكبر من الرصيد
+- الرصيد لا يُخزَّن — يُحسب: الرصيد = مجموع الفواتير − مجموع التسديدات
+- الحذف soft delete (علم deleted)
+- الفاتورة الملغاة status = 'voided'
+- audit_logs لا يُعدَّل ولا يُحذف
+- منع تعديل فاتورة إذا نتج رصيد سالب
+- منع تسديد أكبر من الرصيد
 
-ما يعمل الآن (v25)
+ما يعمل الآن (v26)
 - الرئيسية (5 بطاقات)
 - الزبائن — قائمة، بحث، إضافة، تعديل، ملف كامل
 - المشتريات — فاتورة بأصناف متعددة
@@ -77,7 +77,7 @@ audit_logs لا يُعدَّل ولا يُحذف
 الأيقونات (v19 – v20)
 - icon-192.png و icon-512.png — مُحدَّثة بمحتوى جديد
 - مساراتها في manifest.json مع ?v=19
-- إجراء التحديث: 
+- إجراء التحديث:
   1. رفع الصورتين بنفس الاسم (GitHub يستبدل تلقائياً)
   2. تعديل manifest.json (src: "icon-192.png?v=19")
   3. رفع الكاش
@@ -127,6 +127,7 @@ audit_logs لا يُعدَّل ولا يُحذف
 - الحركات يوم بيوم:
   - رأس اليوم: الجمعة 25 ديسمبر 2026 (شريحة زرقاء)
   - كل حركة: الوقت | فاتورة/تسديد | الأصناف + الكمية + السعر | الرصيد بعد الحركة
+  - إذا الرصيد الجاري سالباً → «دفعة مقدمة» + القيمة المطلقة (v26)
 - الأسفل (معادلة): رصيد سابق + ديون الفترة − تسديدات الفترة = الباقي عليه ✓
 - سطر: بقالة البوتريس — كشف حساب — اسم الزبون
 - سطر: صدر في: التاريخ — الوقت
@@ -160,17 +161,24 @@ audit_logs لا يُعدَّل ولا يُحذف
 - أُزيلت الفترة المكررة من بطاقة الزبون (stmt-period-side)
 - إصلاح زر «فتح المحادثة مباشرة»: نقل إعادة ضبط الزر من catch إلى finally (كان يبقى معطلاً بعد النجاح)
 
+كشف حساب زبون — «دفعة مقدمة» (v26)
+- إذا أصبح الرصيد الجاري سالباً بعد حركة (تسديد قبل تسجيل الفاتورة)
+  → يُعرض بعنوان «دفعة مقدمة» + القيمة المطلقة (بدون إشارة سالبة)
+- مثال: تسديد 4,500 قبل الفاتورة → «دفعة مقدمة: 4,500» بدل «-4,500»
+- السبب الشائع: إلغاء فاتورة قديمة وإنشاء أخرى جديدة بعد التسديدات
+  (created_at الجديد بعد التسديدات)
+
 ألوان العملاء (10 — تكرر بالتناوب)
-#0002f3 أزرق ملكي
-#ea580c برتقالي محروق
-#be185d وردي داكن
-#7c3aed بنفسجي
-#b45309 ذهبي داكن
-#0891b2 سماوي
-#831843 عنابي
-#4c1d95 بنفسجي داكن
-#0e7490 أزرق مخضر
-#166534 أخضر داكن جداً (الأخضر #16a34a محجوز للتسديد فقط)
+- #0002f3 أزرق ملكي
+- #ea580c برتقالي محروق
+- #be185d وردي داكن
+- #7c3aed بنفسجي
+- #b45309 ذهبي داكن
+- #0891b2 سماوي
+- #831843 عنابي
+- #4c1d95 بنفسجي داكن
+- #0e7490 أزرق مخضر
+- #166534 أخضر داكن جداً (الأخضر #16a34a محجوز للتسديد فقط)
 
 تنسيقات عامة
 - الوقت: 12 ساعة + ص/م
@@ -180,32 +188,27 @@ audit_logs لا يُعدَّل ولا يُحذف
 
 ملاحظات مهمة
 - لا تمسح بيانات الموقع/IndexedDB — بيانات حقيقية
-- تعديل اسم/رقم زبون آمن — الحركات تتبعه (test ناجح: سليم المغلس → صلاح الحضرمي)
+- تعديل اسم/رقم زبون آمن — الحركات تتبعه (اختبار «سليم المغلس → صلاح الحضرمي» ناجح، وأُرجعت البيانات الأصلية: سليم المغلس — 778877442)
 - audit_logs يسجّل التعديلات (old_data / new_data)
-- الرصيد السالب المؤقت في كشف الحساب يحدث إذا سُدّد قبل تسجيل الفاتورة (حسب created_at)
+- التقرير الشهري: يُبقي الزبون المسدَّد بالكامل (رصيد 0 لكن له حركة) — قرار نهائي (الخيار أ)
+  - السبب: دقة المجاميع (مجموع دين/سدّد الشهر يشمل كل من تحرّك)
+- عند تعديل فاتورة: استخدم زر «تعديل» بدل «حذف + إنشاء»
+  - التعديل يحافظ على created_at الأصلي (لا يسبب رصيداً سالباً مؤقتاً)
 
 معلّق (بانتظار قرار)
-1. اختبار «سليم المغلس → صلاح الحضرمي» — يجب إرجاع البيانات الأصلية:
-   - الاسم: سليم المغلس
-   - الهاتف: 778877442
-2. التقرير الشهري: هل يُبقي الزبون المسدَّد بالكامل (رصيد 0، لكن له حركة)؟
-   - أ) الإبقاء كما هو (دقيق للمجاميع)
-   - ب) إبقاء + تمييز بصري (شارة «✓ مسدَّد بالكامل»)
-   - ج) حذف + تعديل المجاميع
-3. كشف الحساب: الرصيد السالب المؤقت للتسديدات قبل الفاتورة
-   - هل يُعالج؟ (إظهار «دفعة مقدمة» أو إخفاء الرصيد الجاري إذا لم يسبقه دين)
+(لا شيء — كل القرارات حُسمت)
 
 إجراء التحديث القياسي
-عدّل الملف في GitHub (القلم ✏️ ← تحديد الكل ← لصق ← Commit)
-ارفع رقم الكاش في service-worker.js: v25 → v26 → v27 ...
-Commit
-انتظر دقيقتين (Actions أخضر ✓)
-VPN + إنترنت
-افتح التطبيق → 10 ثوانٍ
-أغلق تماماً من Recent Apps
-افتحه مرة أخرى
+1. عدّل الملف في GitHub (القلم ✏️ ← تحديد الكل ← لصق ← Commit)
+2. ارفع رقم الكاش في service-worker.js: v26 → v27 → v28 ...
+3. Commit
+4. انتظر دقيقتين (Actions أخضر ✓)
+5. VPN + إنترنت
+6. افتح التطبيق → 10 ثوانٍ
+7. أغلق تماماً من Recent Apps
+8. افتحه مرة أخرى
 ⚠️ لا تستخدم «مسح بيانات الموقع» — يمسح IndexedDB
 
 CDN
-html2canvas: https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
-jsPDF: https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
+- html2canvas: https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js
+- jsPDF: https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js
