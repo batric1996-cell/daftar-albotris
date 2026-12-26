@@ -48,6 +48,7 @@ function router() {
   else if (path === '/reports/monthly') renderMonthlyReportScreen(app, query.month || null);
   else if (path === '/reports/statement') renderCustomerStatementScreen(app, query);
   else if (path === '/settings') renderSettingsScreen(app);
+  else if (path === '/products') renderProductsScreen(app);
   else renderHome(app);
 }
 
@@ -79,6 +80,7 @@ function renderHome(app) {
         <a href="#/invoice/new" class="action-btn primary"><div class="action-title">مشتريات جديدة</div><div class="action-desc">تسجيل فاتورة</div></a>
         <a href="#/payment/new" class="action-btn"><div class="action-title">تسديد</div><div class="action-desc">دفعة من زبون</div></a>
         <a href="#/customers" class="action-btn"><div class="action-title">الزبائن</div><div class="action-desc">قائمة وبحث</div></a>
+        <a href="#/products" class="action-btn"><div class="action-title">الأصناف</div><div class="action-desc">كتالوج المنتجات</div></a>
         <a href="#/reports" class="action-btn"><div class="action-title">التقارير</div><div class="action-desc">PDF إلى واتساب</div></a>
         <a href="#/settings" class="action-btn"><div class="action-title">الإعدادات</div><div class="action-desc">رقم واتساب</div></a>
       </div>
