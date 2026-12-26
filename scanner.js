@@ -1,5 +1,5 @@
 // ============================
-// ماسح الباركود — BarcodeDetector (V31 — متانة ودقة)
+// ماسح الباركود — BarcodeDetector (V32 — دقة + سرعة)
 // ============================
 
 let scannerState = {
@@ -13,11 +13,13 @@ let scannerState = {
   lastScannedCode: null,
   lastDetectedAt: 0,
   framesWithoutDetection: 0,
+  pendingCode: null,
+  pendingCount: 0,
+  pendingUpdatedAt: 0,
   detector: null,
   canvas: null,
   ctx: null,
-  startTime: 0,
-  rotateToggle: 0
+  startTime: 0
 };
 
 function isBarcodeSupported() {
@@ -31,7 +33,6 @@ async function openBarcodeScanner(options) {
     return;
   }
 
-  // منع فتح ماسحين متزامنين
   if (scannerState.overlay) return;
 
   scannerState.sessionId++;
@@ -42,7 +43,9 @@ async function openBarcodeScanner(options) {
   scannerState.lastScannedCode = null;
   scannerState.lastDetectedAt = 0;
   scannerState.framesWithoutDetection = 0;
-  scannerState.rotateToggle = 0;
+  scannerState.pendingCode = null;
+  scannerState.pendingCount = 0;
+  scannerState.pendingUpdatedAt = 0;
   scannerState.onScan = (options && options.onScan) ? options.onScan : function() { return 'continue'; };
   scannerState.onClose = (options && typeof options.onClose === 'function') ? options.onClose : function() {};
 
@@ -62,7 +65,7 @@ function showScannerOverlay() {
       <div class="scanner-video-wrap">
         <video id="scanner-video" playsinline muted autoplay></video>
         <div class="scanner-frame"></div>
-        <div class="scanner-hint">وجّه الكاميرا نحو الباركود — أي اتجاه</div>
+        <div class="scanner-hint">وجّه الكاميرا نحو الباركود — أثبت قليلاً</div>
       </div>
     </div>
     <style>
@@ -118,7 +121,7 @@ async function startScannerCamera(mySessionId) {
     stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'environment' },
-        width: { ideal: 960 },
+        width: { ideal: 1280 },
         height: { ideal: 720 }
       },
       audio: false
@@ -142,7 +145,6 @@ async function startScannerCamera(mySessionId) {
     return;
   }
 
-  // تحقق من الجلسة — قد يكون المستخدم أغلق الماسح أثناء انتظار الإذن
   if (scannerState.sessionId !== mySessionId) {
     stream.getTracks().forEach((t) => t.stop());
     return;
@@ -153,7 +155,6 @@ async function startScannerCamera(mySessionId) {
 
   try { await video.play(); } catch (e) {}
 
-  // تركيز مستمر + إضاءة تلقائية (إن مدعوم)
   try {
     const track = stream.getVideoTracks()[0];
     if (track && track.applyConstraints) {
@@ -166,23 +167,21 @@ async function startScannerCamera(mySessionId) {
     }
   } catch (e) {}
 
-  // المهيأ — يدعم كل الصيغ التجارية
+  // الباركودات التجارية فقط — بدون qr_code
   let detector;
   try {
     detector = new BarcodeDetector({
-      formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'qr_code']
+      formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf']
     });
   } catch (e) {
     detector = new BarcodeDetector();
   }
   scannerState.detector = detector;
 
-  // كانفاس واحد يُعاد استخدامه
   scannerState.canvas = document.createElement('canvas');
   scannerState.ctx = scannerState.canvas.getContext('2d', { willReadFrequently: false });
 
   scannerState.startTime = Date.now();
-
   startScannerLoop(video, mySessionId);
 }
 
@@ -212,7 +211,7 @@ async function processVideoFrame(video, mySessionId) {
   if (scannerState.sessionId !== mySessionId) return;
   if (!video || !video.videoWidth) return;
   if (video.readyState < 2) return;
-  if (Date.now() - scannerState.startTime < 300) return; // تسخين
+  if (Date.now() - scannerState.startTime < 400) return;
 
   scannerState.busy = true;
   let foundCode = null;
@@ -221,7 +220,7 @@ async function processVideoFrame(video, mySessionId) {
     const detector = scannerState.detector;
     if (!detector) { scannerState.busy = false; return; }
 
-    // ===== المسار السريع: detect(video) المباشر =====
+    // 1) المسار السريع — detect(video) المباشر (باركود أفقي)
     try {
       const barcodes = await detector.detect(video);
       if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
@@ -229,43 +228,44 @@ async function processVideoFrame(video, mySessionId) {
       }
     } catch (e) {}
 
-    // ===== المسار البطيء: قصّ مستطيل + تدوير (محاولة واحدة لكل إطار) =====
+    // 2) المسار البطيء — قصّ + تدوير كل الاتجاهات في نفس الإطار
     if (!foundCode) {
       const vw = video.videoWidth;
       const vh = video.videoHeight;
       const frameAspect = 1.6;
-      const cropH = Math.min(Math.round(vh * 0.55), Math.round(vw / frameAspect));
+      const cropH = Math.min(Math.round(vh * 0.65), Math.round(vw / frameAspect));
       const cropW = Math.min(Math.round(cropH * frameAspect), Math.round(vw * 0.9));
       const cx = Math.round((vw - cropW) / 2);
       const cy = Math.round((vh - cropH) / 2);
 
-      const rotations = [0, 90, 180, 270];
-      const rot = rotations[scannerState.rotateToggle % rotations.length];
-      scannerState.rotateToggle++;
-
-      drawCropRotated(scannerState.ctx, scannerState.canvas, video, cx, cy, cropW, cropH, rot);
-
-      try {
-        const barcodes2 = await detector.detect(scannerState.canvas);
-        if (barcodes2 && barcodes2.length > 0 && barcodes2[0].rawValue) {
-          foundCode = barcodes2[0].rawValue;
-        }
-      } catch (e) {}
+      // ترتيب ذكي: 90° أولاً (العلب/الشيبس)، ثم 270°، ثم 180°
+      const rotations = [90, 270, 180];
+      for (let i = 0; i < rotations.length; i++) {
+        if (scannerState.sessionId !== mySessionId) break;
+        drawCropRotated(scannerState.ctx, scannerState.canvas, video, cx, cy, cropW, cropH, rotations[i]);
+        try {
+          const barcodes2 = await detector.detect(scannerState.canvas);
+          if (barcodes2 && barcodes2.length > 0 && barcodes2[0].rawValue) {
+            foundCode = barcodes2[0].rawValue;
+            break;
+          }
+        } catch (e) {}
+      }
     }
 
   } catch (err) {}
 
   scannerState.busy = false;
 
-  // ===== معالجة النتيجة =====
   if (foundCode) {
     handleFoundCode(foundCode);
   } else {
-    // لا باركود في هذا الإطار — قد يكون الكود المُسح سابقاً قد اختفى
     scannerState.framesWithoutDetection++;
+    scannerState.pendingCode = null;
+    scannerState.pendingCount = 0;
     if (scannerState.lastScannedCode &&
-        scannerState.framesWithoutDetection >= 6 &&
-        (Date.now() - scannerState.lastDetectedAt) > 500) {
+        scannerState.framesWithoutDetection >= 4 &&
+        (Date.now() - scannerState.lastDetectedAt) > 600) {
       scannerState.lastScannedCode = null;
       scannerState.framesWithoutDetection = 0;
     }
@@ -276,15 +276,35 @@ function handleFoundCode(code) {
   const now = Date.now();
   scannerState.framesWithoutDetection = 0;
 
+  // نفس الكود المُسح حديثاً — تجديد المؤقت فقط
   if (code === scannerState.lastScannedCode) {
-    // نفس الكود — تحديث وقت آخر رؤية، عدم إعادة المسح
     scannerState.lastDetectedAt = now;
     return;
   }
 
-  // كود جديد (أو نفس الكود بعد اختفائه)
-  scannerState.lastScannedCode = code;
+  // إعادة تعيين pending إذا مضى وقت طويل
+  if (now - scannerState.pendingUpdatedAt > 1200) {
+    scannerState.pendingCode = null;
+    scannerState.pendingCount = 0;
+  }
+
+  // تتبع الكود المرشّح
+  if (code === scannerState.pendingCode) {
+    scannerState.pendingCount++;
+  } else {
+    scannerState.pendingCode = code;
+    scannerState.pendingCount = 1;
+  }
+  scannerState.pendingUpdatedAt = now;
   scannerState.lastDetectedAt = now;
+
+  // نحتاج تأكيدين متتاليين
+  if (scannerState.pendingCount < 2) return;
+
+  // تأكيد كافٍ — اقبل الكود
+  scannerState.lastScannedCode = code;
+  scannerState.pendingCode = null;
+  scannerState.pendingCount = 0;
   scannerState.processingScan = true;
 
   if (navigator.vibrate) {
@@ -348,12 +368,14 @@ function closeScanner() {
   scannerState.lastScannedCode = null;
   scannerState.lastDetectedAt = 0;
   scannerState.framesWithoutDetection = 0;
+  scannerState.pendingCode = null;
+  scannerState.pendingCount = 0;
+  scannerState.pendingUpdatedAt = 0;
   scannerState.processingScan = false;
   scannerState.busy = false;
   scannerState.detector = null;
   scannerState.canvas = null;
   scannerState.ctx = null;
-  scannerState.rotateToggle = 0;
 
   const cb = scannerState.onClose;
   scannerState.onClose = null;
