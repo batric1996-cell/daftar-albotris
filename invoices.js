@@ -66,13 +66,50 @@ function renderInvoiceFormContent(app, isEdit, invoice, customers, selectedCusto
     : '';
 
   app.innerHTML = `
+    <style>
+      /* نموذج الفاتورة — خط أكبر، أسود، عريض لسهولة الكتابة والقراءة */
+      .invoice-form .input-field {
+        font-size: 18px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+      }
+      .invoice-form .form-label {
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+      }
+      .invoice-form .invoice-item-label {
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+      }
+      .invoice-form .invoice-item-number-field label,
+      .invoice-form .invoice-item-total label {
+        font-size: 14px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+      }
+      .invoice-form .invoice-item-total-value {
+        font-size: 18px !important;
+        font-weight: 700 !important;
+        color: #000000 !important;
+      }
+      .invoice-form .invoice-total-label {
+        font-size: 16px !important;
+        font-weight: 700 !important;
+      }
+      .invoice-form .invoice-total-value {
+        font-weight: 700 !important;
+      }
+    </style>
+
     <div class="page">
       <div class="screen-header">
         <a href="${cancelHref}" class="btn-back">→ رجوع</a>
         <h2 class="screen-title">${title}</h2>
       </div>
 
-      <div class="form-card">
+      <div class="form-card invoice-form">
         <div class="form-group">
           <label class="form-label">الزبون *</label>
           <select id="invoice-customer" class="input-field" ${customers.length === 0 ? 'disabled' : ''}>
