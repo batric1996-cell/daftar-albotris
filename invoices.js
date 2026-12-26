@@ -1,5 +1,5 @@
 // ============================
-// نموذج الفاتورة (جديد / تعديل) — مع مسح باركود
+// نموذج الفاتورة (جديد / تعديل) — مع مسح باركود مدمج
 // ============================
 let invoiceFormItems = [];
 let invoiceProductsCache = null;
@@ -114,6 +114,7 @@ function renderInvoiceFormContent(app, isEdit, invoice, customers, selectedCusto
 
         <div class="form-group">
           <label class="form-label">الأصناف</label>
+          <div id="invoice-scanner-slot"></div>
           <button type="button" id="btn-scan-invoice" class="btn btn-scan-invoice">📷 مسح باركود</button>
           <div id="invoice-items-list" class="invoice-items-list"></div>
           <button type="button" id="btn-add-item" class="btn btn-secondary" style="margin-top: 8px;">+ إضافة صنف</button>
@@ -147,7 +148,9 @@ function renderInvoiceFormContent(app, isEdit, invoice, customers, selectedCusto
 
   document.getElementById('btn-scan-invoice').addEventListener('click', () => {
     invalidateInvoiceProductsCache();
-    openBarcodeScanner({ onScan: scanInvoiceBarcode });
+    if (typeof openEmbeddedScanner === 'function') {
+      openEmbeddedScanner('invoice-scanner-slot', scanInvoiceBarcode, { hideBtn: 'btn-scan-invoice' });
+    }
   });
 
   document.getElementById('btn-save-invoice').addEventListener('click', () => {
@@ -443,7 +446,7 @@ function updateInvoiceTotal() {
   totalEl.textContent = formatNumber(total);
 }
 
-// ===== الحفظ (كما هو) =====
+// ===== الحفظ =====
 function saveInvoice(isEdit, invoice) {
   const customerEl = document.getElementById('invoice-customer');
   const dateEl = document.getElementById('invoice-date');
