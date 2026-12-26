@@ -1,6 +1,6 @@
 // قاعدة بيانات بقالة البوتريس — IndexedDB محلي بالكامل
 const DB_NAME = 'daftar_albotris_db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbInstance = null;
 
@@ -66,6 +66,14 @@ function openDB() {
       if (!db.objectStoreNames.contains('app_settings')) {
         db.createObjectStore('app_settings', { keyPath: 'key' });
       }
+
+      // جدول الأصناف (كتالوج المنتجات) — v27
+      if (!db.objectStoreNames.contains('products')) {
+        const store = db.createObjectStore('products', { keyPath: 'id', autoIncrement: true });
+        store.createIndex('barcode', 'barcode', { unique: false });
+        store.createIndex('name', 'name', { unique: false });
+        store.createIndex('created_at', 'created_at', { unique: false });
+      }
     };
 
     request.onsuccess = (event) => {
@@ -126,6 +134,17 @@ function dbGetAllByIndex(storeName, indexName, value) {
     const index = store.index(indexName);
     const req = index.getAll(value);
     req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  }));
+}
+
+// حذف سجل نهائياً — v27
+function dbDelete(storeName, key) {
+  return openDB().then((db) => new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    const req = store.delete(key);
+    req.onsuccess = () => resolve(true);
     req.onerror = () => reject(req.error);
   }));
 }
