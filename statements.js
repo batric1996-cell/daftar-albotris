@@ -228,6 +228,9 @@ function renderCustomerStatementScreen(app, query) {
         const sortedDates = Object.keys(byDate).sort();
         transactionsHtml = sortedDates.map(d => {
           const txsHtml = byDate[d].map(t => {
+            const isAdvance = t.running_balance < 0;
+            const runningLabel = isAdvance ? 'دفعة مقدمة' : 'الرصيد بعد الحركة';
+            const runningValue = formatNumber(Math.abs(t.running_balance));
             if (t.type === 'invoice') {
               return `<div class="stmt-tx-card">
                 <div class="stmt-tx-head">
@@ -244,8 +247,8 @@ function renderCustomerStatementScreen(app, query) {
                   </div>`).join('')}
                 </div>
                 <div class="stmt-tx-running">
-                  <span class="stmt-tx-running-lbl">الرصيد بعد الحركة</span>
-                  <span class="stmt-tx-running-val">${formatNumber(t.running_balance)}</span>
+                  <span class="stmt-tx-running-lbl">${runningLabel}</span>
+                  <span class="stmt-tx-running-val">${runningValue}</span>
                 </div>
               </div>`;
             }
@@ -259,8 +262,8 @@ function renderCustomerStatementScreen(app, query) {
               </div>
               ${t.note ? '<div class="stmt-tx-note">' + escapeHtml(t.note) + '</div>' : ''}
               <div class="stmt-tx-running after-payment">
-                <span class="stmt-tx-running-lbl">الرصيد بعد الحركة</span>
-                <span class="stmt-tx-running-val">${formatNumber(t.running_balance)}</span>
+                <span class="stmt-tx-running-lbl">${runningLabel}</span>
+                <span class="stmt-tx-running-val">${runningValue}</span>
               </div>
             </div>`;
           }).join('');
