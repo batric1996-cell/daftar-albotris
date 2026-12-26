@@ -46,6 +46,7 @@ function router() {
     else renderDailyReportScreen(app);
   }
   else if (path === '/reports/monthly') renderMonthlyReportScreen(app, query.month || null);
+  else if (path === '/reports/statement') renderCustomerStatementScreen(app, query);
   else if (path === '/settings') renderSettingsScreen(app);
   else renderHome(app);
 }
