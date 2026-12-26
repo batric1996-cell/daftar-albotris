@@ -316,34 +316,58 @@ function renderCustomerDetail(app, customerId) {
         }).join('');
 
     app.innerHTML = `
+      <style>
+        /* بطاقة اسم الزبون — تصغير الارتفاع */
+        .detail-header-card.compact-header {
+          padding: 12px 16px !important;
+        }
+        .detail-header-card.compact-header .detail-name {
+          font-size: 20px !important;
+        }
+        .detail-header-card.compact-header .detail-phone {
+          font-size: 15px !important;
+        }
+        /* صفوف الإحصائيات — تصغير الارتفاع */
+        .stmt-stats-stack.compact-stats .stmt-stat-row {
+          padding-top: 10px !important;
+          padding-bottom: 10px !important;
+        }
+        /* أصناف الفواتير — خط أسود عريض أكبر */
+        .transaction-item,
+        .transaction-item span {
+          font-size: 17px !important;
+          font-weight: 700 !important;
+          color: #000000 !important;
+        }
+      </style>
+
       <div class="page">
         <div class="screen-header">
           <a href="#/customers" class="btn-back">→ الزبائن</a>
           <a href="#/customer/${id}/edit" class="btn btn-secondary btn-small">تعديل البيانات</a>
         </div>
 
-        <div class="detail-header-card">
+        <div class="detail-header-card compact-header">
           <div class="detail-name">${escapeHtml(customer.name)}</div>
           <div class="detail-phone">${escapeHtml(customer.phone || 'بدون رقم هاتف')}</div>
         </div>
 
-        <div class="detail-stats-grid">
-          <div class="detail-stat-box">
-            <div class="detail-stat-label">إجمالي الديون</div>
-            <div class="detail-stat-value">${formatNumber(stats.totalDebt)}</div>
-            <div class="detail-stat-unit">ريال</div>
+        <div class="stmt-stats-stack compact-stats">
+          <div class="stmt-stat-row debt">
+            <span class="stmt-stat-label">إجمالي الديون</span>
+            <span class="stmt-stat-value">${formatNumber(stats.totalDebt)}</span>
+            <span class="stmt-stat-unit">ريال</span>
           </div>
-          <div class="detail-stat-box">
-            <div class="detail-stat-label">إجمالي التسديدات</div>
-            <div class="detail-stat-value">${formatNumber(stats.totalPaid)}</div>
-            <div class="detail-stat-unit">ريال</div>
+          <div class="stmt-stat-row paid">
+            <span class="stmt-stat-label">إجمالي التسديدات</span>
+            <span class="stmt-stat-value">${formatNumber(stats.totalPaid)}</span>
+            <span class="stmt-stat-unit">ريال</span>
           </div>
-        </div>
-
-        <div class="detail-balance-card">
-          <div class="detail-balance-label">الرصيد المتبقي</div>
-          <div class="detail-balance-value">${balDisplay}</div>
-          <div class="detail-balance-unit">${balLabel}</div>
+          <div class="stmt-stat-row final">
+            <span class="stmt-stat-label">الرصيد المتبقي</span>
+            <span class="stmt-stat-value">${balDisplay}</span>
+            <span class="stmt-stat-unit">${balLabel}</span>
+          </div>
         </div>
 
         <div class="section-title">إجراءات</div>
