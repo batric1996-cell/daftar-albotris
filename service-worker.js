@@ -1,4 +1,4 @@
-const CACHE = 'daftar-v17';
+const CACHE = 'daftar-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './invoices.js',
   './payments.js',
   './reports.js',
+  './statements.js',
   './settings.js',
   './app.js',
   './AL-Mohanad-Extra-Bold.ttf',
