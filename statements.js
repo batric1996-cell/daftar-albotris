@@ -371,7 +371,6 @@ function renderCustomerStatementScreen(app, query) {
           <div class="stmt-cust-card">
             <div class="stmt-phone">${escapeHtml(customer.phone || 'بدون رقم')}</div>
             <div class="stmt-name">${escapeHtml(customer.name)}</div>
-            <div class="stmt-period-side">${escapeHtml(periodLabel)}</div>
           </div>
 
           ${bodyHtml}
@@ -560,6 +559,7 @@ function renderCustomerStatementScreen(app, query) {
       } catch (err) {
         console.error('خطأ', err);
         alert('حدث خطأ. حاول مرة أخرى.');
+      } finally {
         btnDirect.innerHTML = oldHTML;
         btnDirect.disabled = false;
       }
