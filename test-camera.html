@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فحص الكاميرا</title>
+<style>
+  body { font-family: system-ui; background: #f5f5ff; margin: 0; padding: 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; font-size: 14px; }
+  .row:last-child { border-bottom: none; }
+  .ok { color: #16a34a; font-weight: bold; }
+  .no { color: #dc2626; font-weight: bold; }
+  .warn { color: #d97706; }
+  video { width: 100%; max-width: 400px; border-radius: 12px; background: #000; display: block; margin: 12px auto; }
+  button { width: 100%; padding: 14px; border-radius: 10px; border: none; font-size: 16px; font-weight: bold; margin-top: 8px; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #0002f3; color: #fff; }
+  .btn-secondary { background: #e6e6ff; color: #0002f3; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  h3 { margin: 0 0 10px; color: #0002f3; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h3>1) دعم المتصفح</h3>
+  <div class="row"><span>BarcodeDetector</span><span id="r-bd">...</span></div>
+  <div class="row"><span>getUserMedia</span><span id="r-gum">...</span></div>
+  <div class="row"><span>ImageCapture</span><span id="r-ic">...</span></div>
+</div>
+
+<div class="card">
+  <h3>2) اختبار الكاميرا</h3>
+  <button class="btn-primary" id="btn-start">🎥 فتح الكاميرا</button>
+  <video id="video" playsinline muted autoplay></video>
+  <div id="stream-info" style="display:none;">
+    <h3 style="margin-top:16px;">الإعدادات الفعلية</h3>
+    <div class="row"><span>العرض × الارتفاع</span><span id="r-res">...</span></div>
+    <div class="row"><span>الإطار/ثانية</span><span id="r-fps">...</span></div>
+    <div class="row"><span>facingMode</span><span id="r-facing">...</span></div>
+    <div class="row"><span>focusMode (الحالي)</span><span id="r-focus">...</span></div>
+    <div class="row"><span>focusMode (المدعوم)</span><span id="r-focus-modes">...</span></div>
+  </div>
+</div>
+
+<div class="card" id="tests-card" style="display:none;">
+  <h3>3) اختبارات القراءة</h3>
+  <button class="btn-secondary" id="btn-test-video">🔍 اقرأ من الفيديو (3 ثوان)</button>
+  <button class="btn-secondary" id="btn-test-photo">📸 التقط صورة واقرأها</button>
+  <button class="btn-danger" id="btn-stop">⏹ إغلاق الكاميرا</button>
+  <div id="results" style="margin-top: 12px;"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+$('r-bd').innerHTML  = ('BarcodeDetector' in window) ? '<span class="ok">✅ مدعوم</span>' : '<span class="no">❌ غير مدعوم</span>';
+$('r-gum').innerHTML = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? '<span class="ok">✅ مدعوم</span>' : '<span class="no">❌ غير مدعوم</span>';
+$('r-ic').innerHTML  = ('ImageCapture' in window) ? '<span class="ok">✅ مدعوم</span>' : '<span class="no">❌ غير مدعوم</span>';
+
+let stream = null;
+let track = null;
+let detector = null;
+
+try {
+  detector = new BarcodeDetector({
+    formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf']
+  });
+} catch(e) {
+  try { detector = new BarcodeDetector(); } catch(e2) {}
+}
+
+$('btn-start').addEventListener('click', async () => {
+  try {
+    // نطلب 1920x1080 — لمعرفة أقصى دقة يعطيها المتصفح
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    track = stream.getVideoTracks()[0];
+    $('video').srcObject = stream;
+    try { await $('video').play(); } catch(e) {}
+
+    // محاولة تطبيق التركيز المستمر
+    let supportedFocus = 'غير متاح';
+    try {
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      const fm = caps.focusMode || [];
+      supportedFocus = fm.length ? fm.join(', ') : 'غير مدعوم في الجهاز';
+      if (fm.includes('continuous')) {
+        await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      }
+    } catch(e) {
+      supportedFocus = 'خطأ: ' + e.message;
+    }
+
+    const s = track.getSettings ? track.getSettings() : {};
+    $('r-res').textContent      = (s.width || '?') + ' × ' + (s.height || '?');
+    $('r-fps').textContent      = s.frameRate || '؟';
+    $('r-facing').textContent   = s.facingMode || '؟';
+    $('r-focus').textContent    = s.focusMode || '؟';
+    $('r-focus-modes').textContent = supportedFocus;
+
+    $('stream-info').style.display = 'block';
+    $('tests-card').style.display = 'block';
+    $('btn-start').style.display = 'none';
+  } catch(e) {
+    alert('فشل فتح الكاميرا: ' + e.name + '\n' + e.message);
+    console.error(e);
+  }
+});
+
+$('btn-test-video').addEventListener('click', async () => {
+  if (!detector) { $('results').innerHTML = '<div class="no">❌ لا يوجد BarcodeDetector</div>'; return; }
+  $('results').innerHTML = '<div class="row"><span>جاري القراءة من الفيديو...</span><span>⏳</span></div>';
+
+  let found = null;
+  const t0 = Date.now();
+  for (let i = 0; i < 30; i++) {
+    try {
+      const codes = await detector.detect($('video'));
+      if (codes && codes.length && codes[0].rawValue) { found = codes[0].rawValue; break; }
+    } catch(e) {}
+    await new Promise(r => setTimeout(r, 100));
+  }
+  const dur = Date.now() - t0;
+
+  if (found) {
+    $('results').innerHTML = `
+      <div class="row"><span>النتيجة</span><span class="ok">✅ ${found}</span></div>
+      <div class="row"><span>الوقت</span><span>${dur}ms</span></div>`;
+  } else {
+    $('results').innerHTML = `<div class="row"><span>النتيجة</span><span class="no">❌ لم يُقرأ في 3 ثوان</span></div>`;
+  }
+});
+
+$('btn-test-photo').addEventListener('click', async () => {
+  if (!('ImageCapture' in window)) {
+    $('results').innerHTML = '<div class="no">❌ ImageCapture غير مدعوم</div>';
+    return;
+  }
+  $('results').innerHTML = '<div class="row"><span>جاري التقاط صورة...</span><span>⏳</span></div>';
+
+  try {
+    const ic = new ImageCapture(track);
+    const t0 = Date.now();
+    const blob = await ic.takePhoto();
+    const dur = Date.now() - t0;
+
+    const bmp = await createImageBitmap(blob);
+    const pw = bmp.width, ph = bmp.height;
+
+    let found = null;
+    if (detector) {
+      try {
+        // If too large, scale down for detection
+        let target = bmp;
+        if (Math.max(pw, ph) > 4000) {
+          const scale = 4000 / Math.max(pw, ph);
+          const c = document.createElement('canvas');
+          c.width = Math.round(pw * scale);
+          c.height = Math.round(ph * scale);
+          c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+          target = c;
+        }
+        const codes = await detector.detect(target);
+        if (codes && codes.length && codes[0].rawValue) found = codes[0].rawValue;
+      } catch(e) {
+        console.error('detect on photo failed', e);
+      }
+    }
+    bmp.close();
+
+    $('results').innerHTML = `
+      <div class="row"><span>دقة الصورة الملتقطة</span><span class="ok">${pw} × ${ph}</span></div>
+      <div class="row"><span>الوقت للالتقاط</span><span>${dur}ms</span></div>
+      <div class="row"><span>النتيجة</span>${found ? `<span class="ok">✅ ${found}</span>` : '<span class="no">❌ لم يُقرأ</span>'}</div>`;
+  } catch(e) {
+    $('results').innerHTML = `<div class="row"><span>خطأ</span><span class="no">❌ ${e.name}: ${e.message}</span></div>`;
+  }
+});
+
+$('btn-stop').addEventListener('click', () => {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; track = null; }
+  $('stream-info').style.display = 'none';
+  $('tests-card').style.display = 'none';
+  $('btn-start').style.display = 'block';
+  $('results').innerHTML = '';
+});
+</script>
+
+</body>
+</html>
