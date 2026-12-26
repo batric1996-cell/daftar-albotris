@@ -726,21 +726,21 @@ function renderMonthlyReportScreen(app, monthStr) {
             </div>
           </div>
 
-          <div class="r-stats-three">
-            <div class="r-stat r-stat-red">
-              <div class="r-stat-label">دين هذا الشهر</div>
-              <div class="r-stat-value">${formatNumber(totalMonthSales)}</div>
-              <div class="r-stat-unit">ريال</div>
+          <div class="stmt-stats-stack">
+            <div class="stmt-stat-row debt">
+              <span class="stmt-stat-label">دين هذا الشهر</span>
+              <span class="stmt-stat-value">${formatNumber(totalMonthSales)}</span>
+              <span class="stmt-stat-unit">ريال</span>
             </div>
-            <div class="r-stat r-stat-green">
-              <div class="r-stat-label">سدّد هذا الشهر</div>
-              <div class="r-stat-value">${formatNumber(totalMonthPaid)}</div>
-              <div class="r-stat-unit">ريال</div>
+            <div class="stmt-stat-row paid">
+              <span class="stmt-stat-label">سدّد هذا الشهر</span>
+              <span class="stmt-stat-value">${formatNumber(totalMonthPaid)}</span>
+              <span class="stmt-stat-unit">ريال</span>
             </div>
-            <div class="r-stat r-stat-blue">
-              <div class="r-stat-label">إجمالي الديون آخر الشهر</div>
-              <div class="r-stat-value">${formatNumber(totalBalanceEnd)}</div>
-              <div class="r-stat-unit">ريال</div>
+            <div class="stmt-stat-row final">
+              <span class="stmt-stat-label">إجمالي الديون آخر الشهر</span>
+              <span class="stmt-stat-value">${formatNumber(totalBalanceEnd)}</span>
+              <span class="stmt-stat-unit">ريال</span>
             </div>
           </div>
 
