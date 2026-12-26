@@ -389,16 +389,16 @@ function renderDailyReportScreen(app) {
             </div>
           </div>
 
-          <div class="r-stats-equal">
-            <div class="r-stat r-stat-red">
-              <div class="r-stat-label">ديون اليوم</div>
-              <div class="r-stat-value">${formatNumber(totalDaySales)}</div>
-              <div class="r-stat-unit">ريال يمني</div>
+          <div class="stmt-stats-stack">
+            <div class="stmt-stat-row debt">
+              <span class="stmt-stat-label">ديون اليوم</span>
+              <span class="stmt-stat-value">${formatNumber(totalDaySales)}</span>
+              <span class="stmt-stat-unit">ريال يمني</span>
             </div>
-            <div class="r-stat r-stat-green">
-              <div class="r-stat-label">تسديدات اليوم</div>
-              <div class="r-stat-value">${formatNumber(totalDayPaid)}</div>
-              <div class="r-stat-unit">ريال يمني</div>
+            <div class="stmt-stat-row paid">
+              <span class="stmt-stat-label">تسديدات اليوم</span>
+              <span class="stmt-stat-value">${formatNumber(totalDayPaid)}</span>
+              <span class="stmt-stat-unit">ريال يمني</span>
             </div>
           </div>
 
@@ -576,16 +576,16 @@ function renderDailyReportWithDate(app, dateStr) {
             </div>
           </div>
 
-          <div class="r-stats-equal">
-            <div class="r-stat r-stat-red">
-              <div class="r-stat-label">ديون اليوم</div>
-              <div class="r-stat-value">${formatNumber(totalDaySales)}</div>
-              <div class="r-stat-unit">ريال يمني</div>
+          <div class="stmt-stats-stack">
+            <div class="stmt-stat-row debt">
+              <span class="stmt-stat-label">ديون اليوم</span>
+              <span class="stmt-stat-value">${formatNumber(totalDaySales)}</span>
+              <span class="stmt-stat-unit">ريال يمني</span>
             </div>
-            <div class="r-stat r-stat-green">
-              <div class="r-stat-label">تسديدات اليوم</div>
-              <div class="r-stat-value">${formatNumber(totalDayPaid)}</div>
-              <div class="r-stat-unit">ريال يمني</div>
+            <div class="stmt-stat-row paid">
+              <span class="stmt-stat-label">تسديدات اليوم</span>
+              <span class="stmt-stat-value">${formatNumber(totalDayPaid)}</span>
+              <span class="stmt-stat-unit">ريال يمني</span>
             </div>
           </div>
 
