@@ -220,14 +220,14 @@ function renderReportsScreen(app) {
           <div class="action-title">تقرير شهري</div>
           <div class="action-desc">ملخص حسابات الشهر</div>
         </a>
+        <a href="#/reports/statement" class="action-btn primary">
+          <div class="action-title">تقرير زبون</div>
+          <div class="action-desc">كشف حساب تفصيلي</div>
+        </a>
         <a href="#/settings" class="action-btn">
           <div class="action-title">رقم واتساب</div>
           <div class="action-desc">تغيير الرقم</div>
         </a>
-        <div class="action-btn" style="opacity:0.65;">
-          <div class="action-title">تقرير زبون</div>
-          <div class="action-desc">قريباً</div>
-        </div>
       </div>
     </div>
   `;
