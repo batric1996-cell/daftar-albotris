@@ -1,5 +1,5 @@
 // ============================
-// ماسح الباركود — BarcodeDetector + كاميرا
+// ماسح الباركود — BarcodeDetector (محسّن للسرعة — v30)
 // ============================
 
 let scannerState = {
@@ -9,8 +9,16 @@ let scannerState = {
   onClose: null,
   overlay: null,
   paused: false,
+  busy: false,
+  closed: true,
   lastCode: null,
-  lastTime: 0
+  lastTime: 0,
+  detector: null,
+  canvas: null,
+  ctx: null,
+  frameCount: 0,
+  startTime: 0,
+  rotateToggle: 0
 };
 
 function isBarcodeSupported() {
@@ -27,8 +35,12 @@ async function openBarcodeScanner(options) {
   scannerState.onScan = (options && options.onScan) ? options.onScan : function() { return 'continue'; };
   scannerState.onClose = (options && typeof options.onClose === 'function') ? options.onClose : function() {};
   scannerState.paused = false;
+  scannerState.busy = false;
+  scannerState.closed = false;
   scannerState.lastCode = null;
   scannerState.lastTime = 0;
+  scannerState.frameCount = 0;
+  scannerState.rotateToggle = 0;
 
   showScannerOverlay();
   await startScannerCamera();
@@ -46,7 +58,7 @@ function showScannerOverlay() {
       <div class="scanner-video-wrap">
         <video id="scanner-video" playsinline muted autoplay></video>
         <div class="scanner-frame"></div>
-        <div class="scanner-hint">وجّه الكاميرا نحو الباركود</div>
+        <div class="scanner-hint">وجّه الكاميرا نحو الباركود — أي اتجاه</div>
       </div>
     </div>
     <style>
@@ -77,11 +89,13 @@ function showScannerOverlay() {
         position: absolute; width: 82%; max-width: 320px; aspect-ratio: 1.6;
         border: 3px solid #00e676; border-radius: 14px;
         box-shadow: 0 0 0 9999px rgba(0,0,0,0.35);
+        pointer-events: none;
       }
       .scanner-hint {
         position: absolute; bottom: 16px; left: 0; right: 0; text-align: center;
         color: #fff; font-size: 14px; font-weight: 800;
         text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+        pointer-events: none;
       }
     </style>
   `;
@@ -96,13 +110,34 @@ async function startScannerCamera() {
   if (!video) return;
 
   try {
+    // كاميرا متوسطة الدقة — أسرع معالجة
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 960 },
+        height: { ideal: 720 }
+      },
       audio: false
     });
     scannerState.stream = stream;
     video.srcObject = stream;
 
+    try { await video.play(); } catch (e) {}
+
+    // تركيز مستمر + ضبط إضاءة تلقائي (إن مدعوم)
+    try {
+      const track = stream.getVideoTracks()[0];
+      if (track && track.applyConstraints) {
+        track.applyConstraints({
+          advanced: [
+            { focusMode: 'continuous' },
+            { exposureMode: 'continuous' }
+          ]
+        }).catch(function() {});
+      }
+    } catch (e) {}
+
+    // المهيأ — يدعم كل الصيغ التجارية
     let detector;
     try {
       detector = new BarcodeDetector({
@@ -111,24 +146,120 @@ async function startScannerCamera() {
     } catch (e) {
       detector = new BarcodeDetector();
     }
+    scannerState.detector = detector;
 
-    scannerState.loopId = setInterval(async () => {
-      if (scannerState.paused) return;
-      if (!video.videoWidth) return;
+    // كانفاس واحد يُعاد استخدامه (بدون إنشاء متكرر)
+    scannerState.canvas = document.createElement('canvas');
+    scannerState.ctx = scannerState.canvas.getContext('2d', { willReadFrequently: false });
 
-      try {
-        const barcodes = await detector.detect(video);
-        if (barcodes && barcodes.length > 0) {
-          const code = barcodes[0].rawValue;
-          if (code) handleScannerDetection(code);
-        }
-      } catch (err) {}
-    }, 150);
+    // تسخين الكاميرا (300ms للتركيز والإضاءة)
+    scannerState.startTime = Date.now();
+
+    startScannerLoop(video);
 
   } catch (err) {
     console.error('خطأ في فتح الكاميرا', err);
     alert('لم نتمكن من فتح الكاميرا.\nتأكد من منح الإذن للمتصفح.');
     closeScanner();
+  }
+}
+
+function startScannerLoop(video) {
+  const scheduleNext = () => {
+    if (scannerState.closed) return;
+    if (typeof video.requestVideoFrameCallback === 'function') {
+      video.requestVideoFrameCallback(step);
+    } else {
+      requestAnimationFrame(step);
+    }
+  };
+
+  const step = () => {
+    if (scannerState.closed) return;
+
+    if (scannerState.paused || scannerState.busy) {
+      scheduleNext();
+      return;
+    }
+
+    processVideoFrame(video).then(scheduleNext).catch(scheduleNext);
+  };
+
+  step();
+}
+
+async function processVideoFrame(video) {
+  if (!video || !video.videoWidth || scannerState.closed) return;
+
+  // فترة تسخين (300ms) لاستقرار التركيز
+  if (Date.now() - scannerState.startTime < 300) return;
+
+  scannerState.busy = true;
+  try {
+    const detector = scannerState.detector;
+    if (!detector) { scannerState.busy = false; return; }
+
+    // ===== المسار السريع: detect(video) المباشر =====
+    let barcodes = [];
+    try { barcodes = await detector.detect(video); } catch (e) { barcodes = []; }
+
+    if (barcodes && barcodes.length > 0) {
+      const code = barcodes[0].rawValue;
+      if (code) {
+        scannerState.busy = false;
+        handleScannerDetection(code);
+        return;
+      }
+    }
+
+    // ===== المسار البطيء: قصّ + تدوير (محاولة واحدة لكل إطار بالتناوب) =====
+    scannerState.frameCount++;
+
+    // انتظر إطاراً واحداً قبل بدء محاولات التدوير (فرصة للمسار السريع)
+    if (scannerState.frameCount < 2) { scannerState.busy = false; return; }
+
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+
+    // قصّ مركزي مربع (منطقة الإطار الأخضر تقريباً)
+    const cropSize = Math.round(Math.min(vw, vh) * 0.7);
+    const cx = Math.round((vw - cropSize) / 2);
+    const cy = Math.round((vh - cropSize) / 2);
+
+    // دوران بالتناوب: 90° ثم 270° ثم 90° ...
+    const rot = (scannerState.rotateToggle % 2 === 0) ? 90 : 270;
+    scannerState.rotateToggle++;
+
+    drawCropRotated(scannerState.ctx, scannerState.canvas, video, cx, cy, cropSize, cropSize, rot);
+
+    try { barcodes = await detector.detect(scannerState.canvas); } catch (e) { barcodes = []; }
+
+    if (barcodes && barcodes.length > 0) {
+      const code = barcodes[0].rawValue;
+      if (code) {
+        scannerState.busy = false;
+        handleScannerDetection(code);
+        return;
+      }
+    }
+  } catch (err) {}
+
+  scannerState.busy = false;
+}
+
+function drawCropRotated(ctx, canvas, video, sx, sy, sw, sh, rot) {
+  if (rot === 90 || rot === 270) {
+    canvas.width = sh;
+    canvas.height = sw;
+    ctx.save();
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((rot * Math.PI) / 180);
+    ctx.drawImage(video, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+    ctx.restore();
+  } else {
+    canvas.width = sw;
+    canvas.height = sh;
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
   }
 }
 
@@ -158,6 +289,8 @@ function handleScannerDetection(code) {
 }
 
 function closeScanner() {
+  scannerState.closed = true;
+
   if (scannerState.loopId) {
     clearInterval(scannerState.loopId);
     scannerState.loopId = null;
@@ -174,6 +307,12 @@ function closeScanner() {
   scannerState.lastCode = null;
   scannerState.lastTime = 0;
   scannerState.paused = false;
+  scannerState.busy = false;
+  scannerState.detector = null;
+  scannerState.canvas = null;
+  scannerState.ctx = null;
+  scannerState.frameCount = 0;
+  scannerState.rotateToggle = 0;
 
   const cb = scannerState.onClose;
   scannerState.onClose = null;
@@ -184,7 +323,6 @@ function closeScanner() {
   }
 }
 
-// إغلاق الماسح عند مغادرة الصفحة (تغيير hash)
 window.addEventListener('hashchange', () => {
   if (scannerState.overlay) closeScanner();
 });
