@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اختبار بسيط</title>
+<style>
+  body { font-family: system-ui; background: #f5f5ff; padding: 20px; margin: 0; }
+  .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 12px; }
+  h3 { color: #0002f3; margin: 0 0 12px; }
+  button { width: 100%; padding: 16px; border-radius: 10px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #0002f3; color: #fff; }
+  #result { text-align: center; font-size: 18px; font-weight: bold; padding: 16px; border-radius: 10px; margin-top: 12px; }
+  .ok { background: #dcfce7; color: #16a34a; }
+  .no { background: #fee2e2; color: #dc2626; }
+  #preview { width: 100%; border-radius: 10px; margin-top: 12px; display: none; }
+  .info { font-size: 12px; color: #666; margin-top: 8px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h3>الاختبار البسيط</h3>
+  <p style="font-size: 14px; color: #333;">اختر صورة العلبة الخضراء (التي صورتها بكاميرا هاتفك)</p>
+  <button class="btn-primary" id="btn-pick">📁 اختر صورة من المعرض</button>
+  <input type="file" id="file-input" accept="image/*" style="display:none;">
+  <img id="preview">
+  <div id="result" style="display:none;"></div>
+  <div class="info" id="info"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+$('btn-pick').addEventListener('click', () => $('file-input').click());
+
+$('file-input').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  // معاينة الصورة
+  $('preview').src = URL.createObjectURL(file);
+  $('preview').style.display = 'block';
+  $('result').style.display = 'none';
+  $('info').textContent = 'جاري القراءة...';
+
+  try {
+    const bmp = await createImageBitmap(file);
+    $('info').textContent = 'دقة الصورة: ' + bmp.width + ' × ' + bmp.height;
+
+    const detector = new BarcodeDetector({
+      formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf']
+    });
+
+    // محاولة 1: الصورة الأصلية
+    let code = null;
+    try {
+      const codes = await detector.detect(bmp);
+      if (codes && codes.length && codes[0].rawValue) code = codes[0].rawValue;
+    } catch(e) {}
+
+    // محاولة 2: تدوير 90°
+    if (!code) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = bmp.height; c.height = bmp.width;
+        const ctx = c.getContext('2d');
+        ctx.translate(c.width/2, c.height/2);
+        ctx.rotate(Math.PI/2);
+        ctx.drawImage(bmp, -bmp.width/2, -bmp.height/2);
+        const codes = await detector.detect(c);
+        if (codes && codes.length && codes[0].rawValue) code = codes[0].rawValue + ' (بعد تدوير 90°)';
+      } catch(e) {}
+    }
+
+    // محاولة 3: تدوير 270°
+    if (!code) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = bmp.height; c.height = bmp.width;
+        const ctx = c.getContext('2d');
+        ctx.translate(c.width/2, c.height/2);
+        ctx.rotate(-Math.PI/2);
+        ctx.drawImage(bmp, -bmp.width/2, -bmp.height/2);
+        const codes = await detector.detect(c);
+        if (codes && codes.length && codes[0].rawValue) code = codes[0].rawValue + ' (بعد تدوير 270°)';
+      } catch(e) {}
+    }
+
+    bmp.close();
+
+    if (code) {
+      $('result').textContent = '✅ قرأها: ' + code;
+      $('result').className = 'ok';
+    } else {
+      $('result').textContent = '❌ لم يقرأ الصورة الواضحة';
+      $('result').className = 'no';
+    }
+    $('result').style.display = 'block';
+  } catch(e) {
+    $('info').textContent = 'خطأ: ' + e.message;
+  }
+});
+</script>
+
+</body>
+</html>
