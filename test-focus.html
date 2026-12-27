@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>اختبار التركيز التلقائي</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: system-ui; background: #f5f5ff; }
+  #app { height: 100%; display: flex; flex-direction: column; padding: 8px; gap: 8px; }
+  .card { background: #fff; border-radius: 10px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  video { flex: 1; min-height: 0; width: 100%; border-radius: 10px; background: #000; object-fit: cover; display: none; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type=range] { flex: 1; height: 28px; }
+  .slider-value { font-size: 22px; font-weight: 800; color: #0002f3; min-width: 60px; text-align: center; }
+  .slider-label { font-size: 11px; color: #666; text-align: center; margin-top: 4px; }
+  button { width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: #0002f3; color: #fff; }
+  .btn-secondary { background: #e6e6ff; color: #0002f3; }
+  .btn-success { background: #16a34a; color: #fff; }
+  #status { text-align: center; font-size: 14px; font-weight: bold; padding: 8px; border-radius: 8px; }
+  #status.info { background: #e0e7ff; color: #3730a3; }
+  #status.ok { background: #dcfce7; color: #16a34a; }
+  #status.no { background: #fee2e2; color: #dc2626; }
+  #result-area { display: none; }
+  #result-area.show { display: block; }
+  #result-photo { width: 100%; max-height: 22vh; object-fit: contain; border-radius: 8px; background: #000; display: block; margin: 0 auto; }
+  #best-distance { font-size: 32px; font-weight: 800; color: #16a34a; text-align: center; }
+  #best-code { font-size: 15px; font-weight: 700; color: #0002f3; text-align: center; direction: ltr; margin-top: 2px; }
+  .flex-row { display: flex; gap: 8px; }
+  .flex-row button { flex: 1; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="card" style="padding: 8px 12px;">
+    <button class="btn-primary" id="btn-start">🎥 فتح الكاميرا</button>
+  </div>
+
+  <video id="video" playsinline muted autoplay></video>
+
+  <div class="card" id="controls" style="display:none;">
+    <div class="slider-row">
+      <input type="range" id="slider" min="0.05" max="0.6" step="0.01" value="0.15">
+      <div class="slider-value" id="slider-val">0.15</div>
+    </div>
+    <div class="slider-label">حرّك المؤشر — الأصغر = أقرب (0.1 ≈ 10سم، 0.3 ≈ 30سم)</div>
+    <div class="flex-row" style="margin-top: 8px;">
+      <button class="btn-secondary" id="btn-test">🔍 اختبر الآن</button>
+      <button class="btn-success" id="btn-stop">⏹ إيقاف</button>
+    </div>
+  </div>
+
+  <div id="status" class="info">اضغط «فتح الكاميرا»</div>
+
+  <div class="card" id="result-area">
+    <div style="text-align:center; font-size:13px; color:#16a34a; font-weight:700; margin-bottom:4px;">✅ أفضل تركيز</div>
+    <div id="best-distance">-</div>
+    <div id="best-code">-</div>
+    <img id="result-photo" alt="صورة">
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let stream = null, track = null, testing = false;
+
+function setStatus(text, cls) {
+  $('status').textContent = text;
+  $('status').className = cls || 'info';
+}
+
+$('btn-start').addEventListener('click', async () => {
+  setStatus('جاري فتح الكاميرا...', 'info');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    });
+    track = stream.getVideoTracks()[0];
+    $('video').srcObject = stream;
+    $('video').style.display = 'block';
+    try { await $('video').play(); } catch(e) {}
+
+    try {
+      const caps = track.getCapabilities ? track.getCapabilities() : {};
+      if (caps.focusDistance) {
+        $('slider').min = caps.focusDistance.min;
+        $('slider').max = caps.focusDistance.max;
+        $('slider').step = (caps.focusDistance.max - caps.focusDistance.min) / 200;
+        const init = caps.focusDistance.min + (caps.focusDistance.max - caps.focusDistance.min) * 0.25;
+        $('slider').value = init;
+        $('slider-val').textContent = init.toFixed(2);
+      } else {
+        setStatus('⚠️ التركيز اليدوي غير مدعوم على هذا الجهاز', 'no');
+        return;
+      }
+    } catch(e) {}
+
+    $('controls').style.display = 'block';
+    $('btn-start').style.display = 'none';
+    setStatus('الكاميرا جاهزة — حرّك الشريط', 'info');
+  } catch(e) {
+    setStatus('فشل: ' + e.name, 'no');
+  }
+});
+
+$('slider').addEventListener('input', () => {
+  $('slider-val').textContent = parseFloat($('slider').value).toFixed(2);
+});
+
+$('slider').addEventListener('change', () => {
+  testAtCurrent();
+});
+
+$('btn-test').addEventListener('click', () => {
+  testAtCurrent();
+});
+
+async function testAtCurrent() {
+  if (testing) return;
+  testing = true;
+  const d = parseFloat($('slider').value);
+  setStatus('⏳ جاري الاختبار عند ' + d.toFixed(2) + '...', 'info');
+
+  try {
+    await track.applyConstraints({ advanced: [{ focusMode: 'manual', focusDistance: d }] });
+    await new Promise(r => setTimeout(r, 500));
+
+    const ic = new ImageCapture(track);
+    const blob = await ic.takePhoto();
+    const bmp = await createImageBitmap(blob);
+
+    const detector = new BarcodeDetector({
+      formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf']
+    });
+    let code = null;
+    try {
+      const codes = await detector.detect(bmp);
+      if (codes && codes.length && codes[0].rawValue) code = codes[0].rawValue;
+    } catch(e) {}
+
+    if (!code) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = bmp.height; c.height = bmp.width;
+        const ctx = c.getContext('2d');
+        ctx.translate(c.width/2, c.height/2);
+        ctx.rotate(Math.PI/2);
+        ctx.drawImage(bmp, -bmp.width/2, -bmp.height/2);
+        const codes = await detector.detect(c);
+        if (codes && codes.length && codes[0].rawValue) code = codes[0].rawValue;
+      } catch(e) {}
+    }
+
+    bmp.close();
+
+    if (code) {
+      setStatus('✅ نجح عند ' + d.toFixed(2) + ' — باركود: ' + code, 'ok');
+      $('best-distance').textContent = d.toFixed(2);
+      $('best-code').textContent = code;
+      $('result-photo').src = URL.createObjectURL(blob);
+      $('result-area').classList.add('show');
+    } else {
+      setStatus('❌ لم يُقرأ عند ' + d.toFixed(2) + ' — جرّب قيمة أخرى', 'no');
+    }
+  } catch(e) {
+    setStatus('خطأ: ' + e.message, 'no');
+  }
+  testing = false;
+}
+
+$('btn-stop').addEventListener('click', () => {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; track = null; }
+  $('video').srcObject = null;
+  $('video').style.display = 'none';
+  $('controls').style.display = 'none';
+  $('btn-start').style.display = 'block';
+  $('result-area').classList.remove('show');
+  setStatus('اضغط «فتح الكاميرا»', 'info');
+});
+</script>
+</body>
+</html>
