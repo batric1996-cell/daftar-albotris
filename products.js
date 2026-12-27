@@ -127,6 +127,7 @@ function renderProductFormContent(app, product) {
 
         <div class="form-group">
           <label class="form-label">الباركود (اختياري)</label>
+          <div id="product-scanner-slot"></div>
           <div style="display: flex; gap: 8px;">
             <input type="text" id="product-barcode" class="input-field" value="${barcodeVal}" placeholder="امسح أو اكتب الباركود" autocomplete="off" inputmode="numeric" style="flex: 1;">
             <button type="button" id="btn-scan-barcode" class="btn btn-primary" style="padding: 12px 18px; font-size: 18px;">📷</button>
@@ -161,13 +162,14 @@ function renderProductFormContent(app, product) {
   const scanBtn = document.getElementById('btn-scan-barcode');
   if (scanBtn) {
     scanBtn.addEventListener('click', () => {
-      openBarcodeScanner({
-        onScan: (code) => {
+      if (typeof openEmbeddedScanner === 'function') {
+        openEmbeddedScanner('product-scanner-slot', (code) => {
           const bcEl = document.getElementById('product-barcode');
           if (bcEl) bcEl.value = code;
+          setTimeout(() => { try { closeEmbeddedScanner(); } catch (e) {} }, 100);
           return 'close';
-        }
-      });
+        }, { hideBtn: 'btn-scan-barcode' });
+      }
     });
   }
 
